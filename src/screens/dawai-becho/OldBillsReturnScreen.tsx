@@ -282,19 +282,11 @@ export const OldBillsReturnScreen: React.FC<OldBillsReturnScreenProps> = ({
         title={t('billing_flow.old_bills_title')}
         subtitle={shopName || undefined}
         onBack={onBackToBilling}
+        onHome={onReturnHome}
+        homeLabel={returnHomeBtn.main}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
-        rightSlot={
-          <button
-            type="button"
-            onClick={onReturnHome}
-            aria-label={returnHomeBtn.main}
-            className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl bg-surface-container flex items-center justify-center text-primary cursor-pointer"
-          >
-            <Icon name="home" className="text-[22px]" />
-          </button>
-        }
       />
 
       {/* Desktop Top Header (Matching 15_Sell_OldBills_Return.html) */}

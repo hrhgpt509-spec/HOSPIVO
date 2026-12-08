@@ -22,6 +22,7 @@ interface BatchDetailProps {
   batches: BatchStockDetail[];
   totalStockUnits: number;
   onBack: () => void;
+  onReturnHome?: () => void;
   onRefreshStock: () => Promise<void> | void;
   onOpenShelfMap?: () => void;
   onOpenStickers?: (shelfCode?: string) => void;
@@ -36,6 +37,7 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
   batches,
   totalStockUnits,
   onBack,
+  onReturnHome,
   onRefreshStock,
   onOpenShelfMap,
   onOpenStickers,
@@ -113,6 +115,7 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
         title={`${medicine.name}${medicine.strength ? ` ${medicine.strength}` : ''}`}
         subtitle={t('stock_dekho.total_stock_value', { stock: formattedTotalStock })}
         onBack={onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -170,6 +173,16 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
               <Icon name="arrow_back" className="text-[20px]" />
               <span>{wapasBtn.main}</span>
             </button>
+            {onReturnHome && (
+              <button
+                onClick={onReturnHome}
+                className="px-3 sm:px-space-md py-2 transition-all bg-primary-container text-on-primary-container font-bold rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
+                type="button"
+              >
+                <Icon name="home" className="text-[20px]" />
+                <span>{t('common.btn_home.main')}</span>
+              </button>
+            )}
 
             <button
               onClick={onToggleTheme}

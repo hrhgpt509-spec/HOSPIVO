@@ -29,6 +29,7 @@ import { getCloudConfig, getHomeSyncState, enqueueSyncItem, emitSyncApplied, typ
 interface OwnerSettingsProps {
   currentUser?: DBUser | null;
   onBack: () => void;
+  onReturnHome?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
 }
@@ -38,6 +39,7 @@ type SettingsView = 'main' | 'approval_rules' | 'cloud_sync' | 'auto_backup' | '
 export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   currentUser,
   onBack,
+  onReturnHome,
   theme = 'light',
   onToggleTheme,
 }) => {
@@ -45,6 +47,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   const { name: shopName, mode } = useShop();
 
   const [currentView, setCurrentView] = useState<SettingsView>('main');
+  useBackHandler(currentView !== 'main', () => setCurrentView('main'));
 
   // Settings State
   const [shopDetails, setShopDetails] = useState<Partial<Shop>>({});
@@ -533,6 +536,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
         title={t('owner_settings.page_title')}
         subtitle={shopName || undefined}
         onBack={currentView !== 'main' ? () => setCurrentView('main') : onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -554,12 +558,22 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
           <div className="flex items-center gap-3 md:gap-4">
             <button
               type="button"
-              onClick={currentView === 'approval_rules' ? () => setCurrentView('main') : onBack}
+              onClick={currentView !== 'main' ? () => setCurrentView('main') : onBack}
               className="h-11 px-4 rounded-xl bg-primary text-on-primary font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:bg-primary-container transition-all"
             >
               <Icon name="arrow_back" className="text-[20px]" />
               <span>{btnBack.main}</span>
             </button>
+            {onReturnHome && (
+              <button
+                type="button"
+                onClick={onReturnHome}
+                className="h-11 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+              >
+                <Icon name="home" className="text-[20px]" />
+                <span>{t('common.btn_home.main')}</span>
+              </button>
+            )}
             <FullscreenButton />
             <button
               type="button"

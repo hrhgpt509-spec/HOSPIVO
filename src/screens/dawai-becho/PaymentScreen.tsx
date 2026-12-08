@@ -303,6 +303,7 @@ export const PaymentScreen: React.FC<PaymentScreenProps> = ({
         title={t('billing_flow.pay_items_title')}
         subtitle={`${t('dawai_becho.items_count', { count: cart.length })} · ${formatRupees(totals.totalPaise)}`}
         onBack={onBackToCart}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -331,6 +332,14 @@ export const PaymentScreen: React.FC<PaymentScreenProps> = ({
           </div>
 
           <div className="flex items-center gap-space-md shrink-0">
+            <button
+              type="button"
+              onClick={onBackToCart}
+              className="px-space-md py-space-xs bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-bold rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Icon name="arrow_back" className="text-[20px]" />
+              <span>{t('common.btn_back.main')}</span>
+            </button>
             <button
               type="button"
               onClick={onReturnHome}

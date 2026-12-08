@@ -6,8 +6,10 @@ interface MobileTopBarProps {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  onHome?: () => void;
   backIcon?: 'arrow_back' | 'home';
   backLabel?: string;
+  homeLabel?: string;
   rightSlot?: React.ReactNode;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
@@ -21,8 +23,10 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
   title,
   subtitle,
   onBack,
+  onHome,
   backIcon = 'arrow_back',
   backLabel,
+  homeLabel,
   rightSlot,
   theme = 'light',
   onToggleTheme,
@@ -37,7 +41,7 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
             <button
               type="button"
               onClick={onBack}
-              aria-label={backLabel || t('common.btn_home.main')}
+              aria-label={backLabel || (backIcon === 'home' ? t('common.btn_home.main') : t('common.btn_back.main'))}
               className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl bg-surface-container hover:bg-surface-container-high active:scale-95 flex items-center justify-center text-on-surface cursor-pointer shrink-0 transition-all"
             >
               <Icon name={backIcon} className="text-[22px]" />
@@ -57,6 +61,16 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {rightSlot}
+          {onHome && (
+            <button
+              type="button"
+              onClick={onHome}
+              aria-label={homeLabel || t('common.btn_home.main')}
+              className="w-12 h-12 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer"
+            >
+              <Icon name="home" className="text-[22px]" />
+            </button>
+          )}
           {onToggleTheme && (
             <button
               type="button"

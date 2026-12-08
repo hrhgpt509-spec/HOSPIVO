@@ -19,6 +19,7 @@ import { enqueueSyncItem, deduplicateLocalUsers, subscribeToSyncUpdates } from '
 interface OwnerStaffProps {
   currentUser?: DBUser | null;
   onBack: () => void;
+  onReturnHome?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
 }
@@ -33,6 +34,7 @@ interface StaffTodayStats {
 export const OwnerStaff: React.FC<OwnerStaffProps> = ({
   currentUser,
   onBack,
+  onReturnHome,
   theme = 'light',
   onToggleTheme,
 }) => {
@@ -43,6 +45,7 @@ export const OwnerStaff: React.FC<OwnerStaffProps> = ({
   const [statsMap, setStatsMap] = useState<Record<string, StaffTodayStats>>({});
   const [totalBillsToday, setTotalBillsToday] = useState<number>(0);
   const [selectedStaff, setSelectedStaff] = useState<DBUser | null>(null);
+  useBackHandler(selectedStaff !== null, () => setSelectedStaff(null));
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -378,6 +381,7 @@ export const OwnerStaff: React.FC<OwnerStaffProps> = ({
         title={t('owner_staff.page_title')}
         subtitle={shopName || t('owner_staff.page_sub')}
         onBack={selectedStaff ? () => setSelectedStaff(null) : onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -399,12 +403,22 @@ export const OwnerStaff: React.FC<OwnerStaffProps> = ({
           <div className="flex items-center gap-3 md:gap-4">
             <button
               type="button"
-              onClick={onBack}
+              onClick={selectedStaff ? () => setSelectedStaff(null) : onBack}
               className="h-11 px-4 rounded-xl bg-primary text-on-primary font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:bg-primary-container transition-all"
             >
               <Icon name="arrow_back" className="text-[20px]" />
               <span>{btnBack.main}</span>
             </button>
+            {onReturnHome && (
+              <button
+                type="button"
+                onClick={onReturnHome}
+                className="h-11 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+              >
+                <Icon name="home" className="text-[20px]" />
+                <span>{t('common.btn_home.main')}</span>
+              </button>
+            )}
             <FullscreenButton />
             <button
               type="button"

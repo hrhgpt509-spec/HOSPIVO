@@ -84,7 +84,6 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
   const currentMode = shop?.mode || hookMode;
   const modeLabel = currentMode === 'cloud' ? 'Cloud mode' : t('common.local_mode');
   const userName = currentUser?.name || t('common.role_owner');
-  const returnHomeBtn = tButton('home.return_home_btn');
 
   const tileDashboard = tButton('owner_menu.tile_dashboard');
   const tileReports = tButton('owner_menu.tile_reports');
@@ -112,7 +111,7 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
         title={t('owner_menu.page_title')}
         subtitle={shopName ? `${shopName} · ${modeLabel}` : modeLabel}
         onBack={onReturnHome}
-        backIcon="home"
+        backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
         rightSlot={
@@ -207,23 +206,14 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
             {/* Fullscreen button */}
             <FullscreenButton className="w-10 h-10 rounded-xl bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors cursor-pointer border border-outline-variant" />
 
-            {/* Return to Home Button */}
+            {/* Return Back Button */}
             <button
               type="button"
               onClick={onReturnHome}
               className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#006B33] hover:bg-[#088643] text-white font-bold shadow-sm cursor-pointer transition-all active:translate-y-[1px]"
             >
-              <svg className="w-5 h-5 text-white stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-              </svg>
-              <div className="flex flex-col text-left leading-tight">
-                <span className="text-sm font-bold leading-none">{returnHomeBtn.main}</span>
-                {returnHomeBtn.sub ? (
-                  <span className="text-[11px] text-emerald-100 font-normal leading-none mt-0.5">
-                    {returnHomeBtn.sub}
-                  </span>
-                ) : null}
-              </div>
+              <Icon name="arrow_back" className="text-[20px] text-white" />
+              <span className="text-sm font-bold leading-none">{t('common.btn_back.main')}</span>
             </button>
           </div>
         </div>

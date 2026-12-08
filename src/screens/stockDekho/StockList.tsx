@@ -395,8 +395,8 @@ export const StockList: React.FC<StockListProps> = ({
               className="px-3 sm:px-space-md py-2 transition-all bg-primary-container text-on-primary-container font-bold rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
               type="button"
             >
-              <Icon name="home" className="text-[20px]" />
-              <span className="hidden xs:inline sm:inline">{t('common.btn_home.main')}</span>
+              <Icon name="arrow_back" className="text-[20px]" />
+              <span className="hidden xs:inline sm:inline">{t('common.btn_back.main')}</span>
             </button>
 
             <button

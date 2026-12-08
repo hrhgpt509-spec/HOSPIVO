@@ -101,8 +101,9 @@ export const BillDoneScreen: React.FC<BillDoneScreenProps> = ({
       <MobileTopBar
         title={t('billing_flow.done_title')}
         subtitle={`#${bill.billNo}`}
-        onBack={onReturnHome}
-        backIcon="home"
+        onBack={onDone}
+        onHome={onReturnHome}
+        backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
       />
@@ -130,6 +131,14 @@ export const BillDoneScreen: React.FC<BillDoneScreenProps> = ({
           </div>
 
           <div className="flex items-center gap-space-md shrink-0">
+            <button
+              type="button"
+              onClick={onDone}
+              className="px-space-md py-space-xs bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-bold rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Icon name="arrow_back" className="text-[20px]" />
+              <span>{t('common.btn_back.main')}</span>
+            </button>
             <button
               type="button"
               onClick={onReturnHome}

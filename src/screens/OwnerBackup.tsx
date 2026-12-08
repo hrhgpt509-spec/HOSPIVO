@@ -28,6 +28,7 @@ import { FallbackSaveModal } from './owner-backup/FallbackSaveModal';
 interface OwnerBackupProps {
   currentUser?: DBUser | null;
   onBack: () => void;
+  onReturnHome?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
 }
@@ -35,6 +36,7 @@ interface OwnerBackupProps {
 export const OwnerBackup: React.FC<OwnerBackupProps> = ({
   currentUser,
   onBack,
+  onReturnHome,
   theme = 'light',
   onToggleTheme,
 }) => {
@@ -286,6 +288,7 @@ export const OwnerBackup: React.FC<OwnerBackupProps> = ({
         title={t('owner_backup.page_title')}
         subtitle={shopName || t('owner_backup.page_sub')}
         onBack={onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -313,6 +316,16 @@ export const OwnerBackup: React.FC<OwnerBackupProps> = ({
               <Icon name="arrow_back" className="text-[20px]" />
               <span>{btnBack.main}</span>
             </button>
+            {onReturnHome && (
+              <button
+                type="button"
+                onClick={onReturnHome}
+                className="h-11 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+              >
+                <Icon name="home" className="text-[20px]" />
+                <span>{t('common.btn_home.main')}</span>
+              </button>
+            )}
             <FullscreenButton />
             <button
               type="button"

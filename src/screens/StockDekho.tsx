@@ -190,6 +190,7 @@ export const StockDekho: React.FC<StockDekhoProps> = ({
         batches={selectedMedicineBatchDetails}
         totalStockUnits={selectedMedicineTotalUnits}
         onBack={() => setCurrentView('list')}
+        onReturnHome={onReturnHome}
         onRefreshStock={loadData}
         onOpenShelfMap={onOpenShelfMap}
         onOpenStickers={onOpenStickers}

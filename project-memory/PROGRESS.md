@@ -476,3 +476,8 @@ Cloud Sync & Outbox Reliability Hardening (Idempotent Event IDs, 50-item Chunkin
 
 
 
+
+## 2026-12-08: Standardized Back & Home Header Navigation + Android Back
+- Updated `MobileTopBar` with an optional `onHome` prop and `arrow_back` default so depth-1 screens render only a single Back (`←`) button while depth-2+ screens render both Back (`←`) and Home (`home`) buttons.
+- Wired depth-aware `onBack` and `onReturnHome` across `Home.tsx`, all depth-1 screens (`OwnerMenu`, `DawaiBecho`, `FastBill`, `StockJodo`, `StockList`), and all depth-2+ sub-screens (`OwnerSettings`, `OwnerStaff`, `OwnerBackup`, `OwnerCloudSync`, `RemoteApprovalInbox`, `OwnerDashboard`, `OwnerReports`, `AuditLogScreen`, `OwnerMedicineList`, `OwnerMedicineForm`, `OwnerShelfMap`, `OwnerStickers`, `ReferralReport`, `SuppliersList`, `SupplierDetail`, `PaymentScreen`, `BillDoneScreen`, `OldBillsReturnScreen`, `BatchDetail`, `LowStockList`, `SupplierReturnsTracker`, `CustomerDetailScreen`) plus Android `useBackHandler` step-back behavior.
+- Added `src/components/MobileTopBar.test.tsx` and multi-depth Android back tests in `src/logic/androidBack.test.ts`; verified with `npm test -- --run` and `npm run build`.

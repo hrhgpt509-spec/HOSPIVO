@@ -95,6 +95,9 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
   const { shop, name: shopName, mode } = useShop();
   const [activePage, setActivePage] = useState<ActivePage>('home');
   const [targetShelfForStickers, setTargetShelfForStickers] = useState<string | undefined>(undefined);
+  const [shelfMapReturnPage, setShelfMapReturnPage] = useState<'owner' | 'medicine_list' | 'stock_dekho'>('owner');
+  const [stickersReturnPage, setStickersReturnPage] = useState<'owner' | 'medicine_list' | 'stock_dekho' | 'owner_shelf_map'>('owner');
+  const [referralReturnPage, setReferralReturnPage] = useState<'home' | 'owner' | 'owner_reports'>('home');
   const [isOwnerGateOpen, setIsOwnerGateOpen] = useState<boolean>(false);
   const [openPinRotateSignal, setOpenPinRotateSignal] = useState<boolean>(false);
   const [liveCounters, setLiveCounters] = useState<HomeLiveCounters>({
@@ -209,7 +212,13 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       'owner_cloud_sync',
       'owner_approvals',
     ];
-    if (ownerSubPages.includes(activePage)) {
+    if (activePage === 'owner_shelf_map') {
+      setActivePage(shelfMapReturnPage);
+    } else if (activePage === 'owner_stickers') {
+      setActivePage(stickersReturnPage);
+    } else if (activePage === 'referral_report') {
+      setActivePage(referralReturnPage);
+    } else if (ownerSubPages.includes(activePage)) {
       setActivePage('owner');
     } else {
       setActivePage('home');
@@ -218,6 +227,9 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
 
   // Navigate back to home
   const handleReturnHome = () => {
+    setShelfMapReturnPage('owner');
+    setStickersReturnPage('owner');
+    setReferralReturnPage('home');
     setActivePage('home');
   };
 
@@ -359,14 +371,21 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
         onReturnHome={handleReturnHome}
         onOpenMedicineList={() => setActivePage('medicine_list')}
         onOpenSuppliers={() => setActivePage('suppliers')}
-        onOpenReferralReport={() => setActivePage('referral_report')}
+        onOpenReferralReport={() => {
+          setReferralReturnPage('owner');
+          setActivePage('referral_report');
+        }}
         onOpenDashboard={() => setActivePage('owner_dashboard')}
         onOpenReports={() => setActivePage('owner_reports')}
         onOpenAuditLog={() => setActivePage('audit_log')}
         onOpenStaff={() => setActivePage('owner_staff')}
-        onOpenShelfMap={() => setActivePage('owner_shelf_map')}
+        onOpenShelfMap={() => {
+          setShelfMapReturnPage('owner');
+          setActivePage('owner_shelf_map');
+        }}
         onOpenStickers={() => {
           setTargetShelfForStickers(undefined);
+          setStickersReturnPage('owner');
           setActivePage('owner_stickers');
         }}
         onOpenSettings={() => setActivePage('owner_settings')}
@@ -390,9 +409,13 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       <OwnerMedicineList
         onBackToOwnerMenu={() => setActivePage('owner')}
         onReturnHome={handleReturnHome}
-        onOpenShelfMap={() => setActivePage('owner_shelf_map')}
+        onOpenShelfMap={() => {
+          setShelfMapReturnPage('medicine_list');
+          setActivePage('owner_shelf_map');
+        }}
         onOpenStickers={() => {
           setTargetShelfForStickers(undefined);
+          setStickersReturnPage('medicine_list');
           setActivePage('owner_stickers');
         }}
         currentUser={currentUser as any}
@@ -420,9 +443,13 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       'stock_dekho',
       <StockDekho
         onReturnHome={handleReturnHome}
-        onOpenShelfMap={() => setActivePage('owner_shelf_map')}
+        onOpenShelfMap={() => {
+          setShelfMapReturnPage('stock_dekho');
+          setActivePage('owner_shelf_map');
+        }}
         onOpenStickers={(shelfCode) => {
           setTargetShelfForStickers(shelfCode);
+          setStickersReturnPage('stock_dekho');
           setActivePage('owner_stickers');
         }}
         initialFilter={stockDekhoInitialFilter}
@@ -508,7 +535,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
     return (
       <ReferralReport
         onReturnHome={handleReturnHome}
-        onBack={() => setActivePage('owner')}
+        onBack={referralReturnPage !== 'home' ? () => setActivePage(referralReturnPage) : undefined}
         currentUser={currentUser as any}
         shop={shop}
         theme={theme}
@@ -554,7 +581,10 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       <OwnerReports
         onReturnHome={handleReturnHome}
         onBackToOwnerMenu={() => setActivePage('owner')}
-        onOpenReferralReport={() => setActivePage('referral_report')}
+        onOpenReferralReport={() => {
+          setReferralReturnPage('owner_reports');
+          setActivePage('referral_report');
+        }}
         currentUser={currentUser as any}
         shop={shop}
         theme={theme}
@@ -583,6 +613,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       <OwnerStaff
         currentUser={currentUser as any}
         onBack={() => setActivePage('owner')}
+        onReturnHome={handleReturnHome}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -595,6 +626,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       <OwnerSettings
         currentUser={currentUser as any}
         onBack={() => setActivePage('owner')}
+        onReturnHome={handleReturnHome}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -608,6 +640,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
       <OwnerBackup
         currentUser={currentUser as any}
         onBack={() => setActivePage('owner')}
+        onReturnHome={handleReturnHome}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -618,9 +651,11 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
   if (activePage === 'owner_shelf_map') {
     return (
       <OwnerShelfMap
+        onBack={() => setActivePage(shelfMapReturnPage)}
         onReturnHome={handleReturnHome}
         onOpenStickers={(shelfCode) => {
           setTargetShelfForStickers(shelfCode);
+          setStickersReturnPage('owner_shelf_map');
           setActivePage('owner_stickers');
         }}
         currentUser={currentUser as any}
@@ -635,6 +670,7 @@ export const Home: React.FC<HomeProps> = ({ currentUser, onLock, onSwitchUser, o
   if (activePage === 'owner_stickers') {
     return (
       <OwnerStickers
+        onBack={() => setActivePage(stickersReturnPage)}
         onReturnHome={handleReturnHome}
         initialTab={targetShelfForStickers ? 'shelf' : 'medicine'}
         initialShelf={targetShelfForStickers}

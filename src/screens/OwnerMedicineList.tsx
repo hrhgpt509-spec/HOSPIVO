@@ -130,6 +130,7 @@ export const OwnerMedicineList: React.FC<OwnerMedicineListProps> = ({
         title={tButton('owner_menu.tile_dawai_list').main}
         subtitle={shopName || modeLabel}
         onBack={onBackToOwnerMenu || onReturnHome}
+        onHome={onBackToOwnerMenu ? onReturnHome : undefined}
         backIcon="arrow_back"
       />
 

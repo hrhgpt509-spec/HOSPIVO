@@ -107,6 +107,7 @@ export const ReferralReport: React.FC<ReferralReportProps> = ({
         title={t('referral_report.page_title')}
         subtitle={shopName || t('referral_report.page_sub')}
         onBack={onBack || onReturnHome}
+        onHome={onBack ? onReturnHome : undefined}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -137,14 +138,35 @@ export const ReferralReport: React.FC<ReferralReportProps> = ({
           </div>
 
           <div className="flex items-center gap-space-sm shrink-0">
-            <button
-              type="button"
-              onClick={onReturnHome}
-              className="px-space-md py-2 rounded-lg bg-primary-container text-on-primary-container font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Icon name="home" className="text-[20px]" />
-              <span>{homeBtn.main}</span>
-            </button>
+            {onBack ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="px-space-md py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Icon name="arrow_back" className="text-[20px]" />
+                  <span>{t('common.btn_back.main')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onReturnHome}
+                  className="px-space-md py-2 rounded-lg bg-primary-container text-on-primary-container font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Icon name="home" className="text-[20px]" />
+                  <span>{homeBtn.main}</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onReturnHome}
+                className="px-space-md py-2 rounded-lg bg-primary-container text-on-primary-container font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Icon name="arrow_back" className="text-[20px]" />
+                <span>{t('common.btn_back.main')}</span>
+              </button>
+            )}
 
             {onToggleTheme && (
               <button

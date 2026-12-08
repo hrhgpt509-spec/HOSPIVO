@@ -802,10 +802,10 @@ export const StockJodo: React.FC<StockJodoProps> = ({
             type="button"
             onClick={handleAttemptReturnHome}
             className="h-11 min-h-[44px] px-3 bg-surface-container-low hover:bg-surface-container border border-outline-variant/50 rounded-2xl shadow-xs text-on-surface active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-            aria-label="Home"
+            aria-label={t('common.btn_back.main')}
           >
-            <Icon name="home" className="text-primary text-[20px]" />
-            <span className="text-xs sm:text-sm font-bold">{tButton('common.btn_home').main}</span>
+            <Icon name="arrow_back" className="text-primary text-[20px]" />
+            <span className="text-xs sm:text-sm font-bold">{t('common.btn_back.main')}</span>
           </button>
 
           {/* Center Title & Step */}
@@ -1527,8 +1527,8 @@ export const StockJodo: React.FC<StockJodoProps> = ({
                 onClick={handleAttemptReturnHome}
                 className="px-space-md py-space-xs rounded-lg transition-colors flex items-center gap-1.5 text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-title-hinglish text-title-hinglish"
               >
-                <Icon name="home" className="text-[20px]" />
-                <span>{tButton('common.btn_home').main}</span>
+                <Icon name="arrow_back" className="text-[20px]" />
+                <span>{t('common.btn_back.main')}</span>
               </button>
             </nav>
           </div>

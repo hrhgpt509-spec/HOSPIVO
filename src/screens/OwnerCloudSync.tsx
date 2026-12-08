@@ -438,6 +438,7 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
         title={t('cloud_sync.title')}
         subtitle={mobileSubtitle}
         onBack={onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -506,20 +507,30 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
 
           <FullscreenButton className="w-10 h-10 rounded-xl bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors cursor-pointer border border-outline-variant" />
 
-          {/* Home button */}
+          {/* Back & Home buttons */}
           <button
             type="button"
-            onClick={onReturnHome || onBack}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-surface-container rounded-xl border border-outline-variant hover:bg-surface-container-high transition-colors cursor-pointer"
+            onClick={onBack}
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-surface-container-high rounded-xl border border-outline-variant hover:bg-surface-container-highest transition-colors cursor-pointer"
           >
-            <Icon name="home" className="text-primary text-[20px]" />
-            <div className="flex flex-col text-left">
-              <span className="font-bold text-sm text-on-surface leading-none">{btnHome.main}</span>
-              {btnHome.sub && (
-                <span className="text-[10px] text-outline font-normal leading-none mt-0.5">{btnHome.sub}</span>
-              )}
-            </div>
+            <Icon name="arrow_back" className="text-on-surface text-[20px]" />
+            <span className="font-bold text-sm text-on-surface leading-none">{t('common.btn_back.main')}</span>
           </button>
+          {onReturnHome && (
+            <button
+              type="button"
+              onClick={onReturnHome}
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-surface-container rounded-xl border border-outline-variant hover:bg-surface-container-high transition-colors cursor-pointer"
+            >
+              <Icon name="home" className="text-primary text-[20px]" />
+              <div className="flex flex-col text-left">
+                <span className="font-bold text-sm text-on-surface leading-none">{btnHome.main}</span>
+                {btnHome.sub && (
+                  <span className="text-[10px] text-outline font-normal leading-none mt-0.5">{btnHome.sub}</span>
+                )}
+              </div>
+            </button>
+          )}
         </div>
       </header>
 

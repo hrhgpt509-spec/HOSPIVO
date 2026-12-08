@@ -12,6 +12,7 @@ import {
 } from '../logic/stickers';
 
 interface OwnerShelfMapProps {
+  onBack?: () => void;
   onReturnHome: () => void;
   onOpenStickers: (shelfCode?: string) => void;
   currentUser: DBUser | null;
@@ -21,6 +22,7 @@ interface OwnerShelfMapProps {
 }
 
 export const OwnerShelfMap: React.FC<OwnerShelfMapProps> = ({
+  onBack,
   onReturnHome,
   onOpenStickers,
   currentUser,
@@ -128,8 +130,9 @@ export const OwnerShelfMap: React.FC<OwnerShelfMapProps> = ({
       <MobileTopBar
         title={t('shelf_map.title')}
         subtitle={shop?.name || undefined}
-        onBack={onReturnHome}
-        backIcon="home"
+        onBack={onBack || onReturnHome}
+        onHome={onBack ? onReturnHome : undefined}
+        backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
       />
@@ -154,6 +157,16 @@ export const OwnerShelfMap: React.FC<OwnerShelfMapProps> = ({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-surface-container-high rounded-xl border border-outline-variant hover:bg-surface-container-highest transition-colors cursor-pointer"
+              >
+                <Icon name="arrow_back" className="text-on-surface text-[20px]" />
+                <span className="font-bold text-sm text-on-surface leading-none">{t('common.btn_back.main')}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onReturnHome}

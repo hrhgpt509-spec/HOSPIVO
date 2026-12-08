@@ -20,6 +20,7 @@ import { ApprovalDialog } from '../components/ApprovalDialog';
 import { CameraBarcodeModal } from '../components/CameraBarcodeModal';
 import { triggerFeedback } from '../logic/feedback';
 import { FullscreenButton } from '../components/FullscreenButton';
+import { useBackHandler } from '../logic/androidBack';
 import { useShop } from '../logic/useShop';
 import { enqueueSyncItem } from '../logic/cloudSync';
 import { getApprovalRuleForCategory, shouldBlockProtectedActionOffline } from '../logic/approvals';
@@ -214,6 +215,7 @@ export const OwnerMedicineForm: React.FC<OwnerMedicineFormProps> = ({
       onClose();
     }
   };
+  useBackHandler(true, handleBackClick);
 
   const handleHomeClick = () => {
     if (isDirty) {
@@ -429,8 +431,18 @@ export const OwnerMedicineForm: React.FC<OwnerMedicineFormProps> = ({
             </div>
           </div>
 
-          {/* Right: Home + Theme Switch + User */}
+          {/* Right: Back + Home + Theme Switch + User */}
           <div className="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={handleBackClick}
+              className="inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-bold shadow-sm cursor-pointer transition-all active:translate-y-[1px] shrink-0"
+            >
+              <svg className="w-5 h-5 text-on-surface stroke-[2.2] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+              </svg>
+              <span className="text-xs sm:text-sm font-bold leading-none">{t('common.btn_back.main')}</span>
+            </button>
             <button
               type="button"
               onClick={handleHomeClick}

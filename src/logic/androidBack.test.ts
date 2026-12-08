@@ -57,4 +57,42 @@ describe('androidBack LIFO back-button stack', () => {
     expect(handleAndroidBackPress()).toBe(true);
     expect(parentSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('steps back one screen at a time across multi-depth screens without jumping to Home', () => {
+    let activePage: 'home' | 'owner' | 'owner_shelf_map' | 'owner_stickers' = 'owner_stickers';
+    const unregOwner = registerBackHandler(() => {
+      if (activePage === 'owner') {
+        activePage = 'home';
+        return true;
+      }
+      return false;
+    });
+    const unregShelfMap = registerBackHandler(() => {
+      if (activePage === 'owner_shelf_map') {
+        activePage = 'owner';
+        return true;
+      }
+      return false;
+    });
+    const unregStickers = registerBackHandler(() => {
+      if (activePage === 'owner_stickers') {
+        activePage = 'owner_shelf_map';
+        return true;
+      }
+      return false;
+    });
+
+    expect(handleAndroidBackPress()).toBe(true);
+    expect(activePage).toBe('owner_shelf_map');
+
+    expect(handleAndroidBackPress()).toBe(true);
+    expect(activePage).toBe('owner');
+
+    expect(handleAndroidBackPress()).toBe(true);
+    expect(activePage).toBe('home');
+
+    unregStickers();
+    unregShelfMap();
+    unregOwner();
+  });
 });

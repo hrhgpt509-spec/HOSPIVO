@@ -140,6 +140,7 @@ export const SupplierDetail: React.FC<SupplierDetailProps> = ({
         title={supplier.name}
         subtitle={supplier.phone || supplier.address || t('suppliers.detail_context_title')}
         onBack={onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -187,6 +188,14 @@ export const SupplierDetail: React.FC<SupplierDetailProps> = ({
 
           {/* Right: Home button + Light/Dark switcher + FullscreenButton + User Pill */}
           <div className="flex items-center gap-space-md sm:gap-space-lg">
+            <button
+              type="button"
+              onClick={onBack}
+              className="px-space-md py-space-xs transition-all flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container font-bold"
+            >
+              <Icon name="arrow_back" className="text-[20px]" />
+              <span>{t('common.btn_back.main')}</span>
+            </button>
             <button
               type="button"
               onClick={onReturnHome}

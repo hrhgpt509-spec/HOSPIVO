@@ -110,6 +110,7 @@ export const SuppliersList: React.FC<SuppliersListProps> = ({
         title={t('suppliers.page_title')}
         subtitle={shopName || t('suppliers.page_sub')}
         onBack={handleBack}
+        onHome={onBackToOwnerMenu ? onReturnHome : undefined}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -157,16 +158,37 @@ export const SuppliersList: React.FC<SuppliersListProps> = ({
 
           {/* Right: Home button + Light/Dark switcher + FullscreenButton + User Pill */}
           <div className="flex items-center gap-space-md sm:gap-space-lg">
-            <button
-              type="button"
-              onClick={onReturnHome}
-              className="px-space-md py-space-xs transition-all flex flex-col items-center leading-tight text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container"
-            >
-              <span className="font-title-hinglish text-title-hinglish">{returnHomeBtn.main}</span>
-              {returnHomeBtn.sub && (
-                <span className="font-label-sub-english text-label-sub-english">{returnHomeBtn.sub}</span>
-              )}
-            </button>
+            {onBackToOwnerMenu ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onBackToOwnerMenu}
+                  className="px-space-md py-space-xs transition-all flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container font-bold"
+                >
+                  <Icon name="arrow_back" className="text-[20px]" />
+                  <span>{t('common.btn_back.main')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onReturnHome}
+                  className="px-space-md py-space-xs transition-all flex flex-col items-center leading-tight text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container"
+                >
+                  <span className="font-title-hinglish text-title-hinglish">{returnHomeBtn.main}</span>
+                  {returnHomeBtn.sub && (
+                    <span className="font-label-sub-english text-label-sub-english">{returnHomeBtn.sub}</span>
+                  )}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onReturnHome}
+                className="px-space-md py-space-xs transition-all flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container font-bold"
+              >
+                <Icon name="arrow_back" className="text-[20px]" />
+                <span>{t('common.btn_back.main')}</span>
+              </button>
+            )}
 
             {/* Light/Dark Toggle */}
             {onToggleTheme && (

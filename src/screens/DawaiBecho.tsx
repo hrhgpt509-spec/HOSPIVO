@@ -795,7 +795,6 @@ export const DawaiBecho: React.FC<DawaiBechoProps> = ({
     executePaymentProceed(discountApproved);
   };
 
-  const returnHomeBtn = tButton('home.return_home_btn');
   const btnMakeBill = tButton('dawai_becho.btn_make_bill');
   const btnHold = tButton('dawai_becho.btn_hold');
   const btnUndo = tButton('dawai_becho.btn_undo_last');
@@ -913,9 +912,9 @@ export const DawaiBecho: React.FC<DawaiBechoProps> = ({
               type="button"
               onClick={onReturnHome}
               className="w-12 h-12 min-w-[48px] min-h-[48px] bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 rounded-xl text-on-surface active:scale-95 transition-all flex items-center justify-center cursor-pointer shrink-0"
-              aria-label={returnHomeBtn.main}
+              aria-label={t('common.btn_back.main')}
             >
-              <Icon name="home" className="text-primary text-[22px]" />
+              <Icon name="arrow_back" className="text-primary text-[22px]" />
             </button>
 
             <div className="flex flex-col min-w-0 flex-1">
@@ -1356,8 +1355,8 @@ export const DawaiBecho: React.FC<DawaiBechoProps> = ({
               onClick={onReturnHome}
               className="h-11 px-3.5 rounded-xl bg-primary-container text-on-primary-container font-bold inline-flex items-center gap-space-xs transition-all cursor-pointer hover:brightness-105 active:scale-95 shrink-0"
             >
-              <Icon name="home" className="text-[20px]" />
-              <span>{returnHomeBtn.main}</span>
+              <Icon name="arrow_back" className="text-[20px]" />
+              <span>{t('common.btn_back.main')}</span>
             </button>
           </div>
 

@@ -69,6 +69,7 @@ export const LowStockList: React.FC<LowStockListProps> = ({
           items: totalLowStockItems,
         })}
         onBack={onBack}
+        onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}
         onToggleTheme={onToggleTheme}
@@ -111,6 +112,14 @@ export const LowStockList: React.FC<LowStockListProps> = ({
             >
               <Icon name="arrow_back" className="text-[20px]" />
               <span>{wapasBtn.main}</span>
+            </button>
+            <button
+              onClick={onReturnHome}
+              className="px-3 sm:px-space-md py-2 transition-all bg-primary-container text-on-primary-container font-bold rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
+              type="button"
+            >
+              <Icon name="home" className="text-[20px]" />
+              <span>{t('common.btn_home.main')}</span>
             </button>
 
             <button

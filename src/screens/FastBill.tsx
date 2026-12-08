@@ -742,10 +742,10 @@ export const FastBill: React.FC<FastBillProps> = ({
             type="button"
             onClick={onReturnHome}
             className="min-h-[44px] py-1.5 px-3 bg-surface-container-low hover:bg-surface-container border border-outline-variant/50 rounded-2xl shadow-xs text-on-surface active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-            aria-label="Home"
+            aria-label={t('common.btn_back.main')}
           >
-            <Icon name="home" className="text-primary text-[20px] shrink-0" />
-            <span className="text-xs sm:text-sm font-bold">{t('common.btn_home.main')}</span>
+            <Icon name="arrow_back" className="text-primary text-[20px] shrink-0" />
+            <span className="text-xs sm:text-sm font-bold">{t('common.btn_back.main')}</span>
           </button>
 
           {/* Center Title */}
@@ -1254,10 +1254,10 @@ export const FastBill: React.FC<FastBillProps> = ({
               type="button"
               onClick={onReturnHome}
               className="h-10 px-3 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-bold text-xs md:text-sm flex items-center gap-1 transition-all cursor-pointer shadow-xs"
-              title={t('common.btn_home.main')}
+              title={t('common.btn_back.main')}
             >
-              <Icon name="home" className="text-[20px]" />
-              <span className="hidden md:inline">{t('common.btn_home.main')}</span>
+              <Icon name="arrow_back" className="text-[20px]" />
+              <span className="hidden md:inline">{t('common.btn_back.main')}</span>
             </button>
           </div>
         </div>
