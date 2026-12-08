@@ -62,7 +62,8 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
   const handleOpenStockCorrection = async (batch: BatchStockDetail) => {
     setBlockedErrorMsg(null);
     const rule = await getStockCorrectionApprovalRule();
-    const evaluation = evaluateStockCorrectionRule(rule);
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+    const evaluation = evaluateStockCorrectionRule(rule, isOnline);
 
     if (evaluation.blocked) {
       const title = t('stock_dekho.correction_blocked_title');
@@ -353,9 +354,8 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
                             {expiryBadge}
                             {(batch.shelf || medicine.shelf) && (
                               <span
-                                className={`text-xs font-medium ${
-                                  batch.isExpired ? 'text-gray-300' : 'text-outline'
-                                }`}
+                                className={`text-xs font-medium ${batch.isExpired ? 'text-gray-300' : 'text-outline'
+                                  }`}
                               >
                                 ({batch.shelf || medicine.shelf})
                               </span>
@@ -369,8 +369,8 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
                                   batch.isExpired
                                     ? 'cancel'
                                     : batch.expiryBucket !== 'none'
-                                    ? 'warning'
-                                    : 'check_circle'
+                                      ? 'warning'
+                                      : 'check_circle'
                                 }
                                 className="text-[18px] sm:text-[20px] shrink-0"
                               />
@@ -386,9 +386,8 @@ export const BatchDetail: React.FC<BatchDetailProps> = ({
                               {/* Strictly render purchase rate only if showPurchasePrice is true */}
                               {showPurchasePrice && batch.purchaseRatePaise != null && (
                                 <span
-                                  className={`text-xs font-bold ${
-                                    batch.isExpired ? 'text-green-300' : 'text-primary'
-                                  }`}
+                                  className={`text-xs font-bold ${batch.isExpired ? 'text-green-300' : 'text-primary'
+                                    }`}
                                 >
                                   {formatRupees(batch.purchaseRatePaise)} {t('stock_dekho.per_pack_suffix')}
                                 </span>

@@ -16,11 +16,14 @@ import {
 import { useTranslation, tButton, shouldShowSub } from '../i18n';
 import { formatRupees } from '../logic/money';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ApprovalDialog } from '../components/ApprovalDialog';
 import { CameraBarcodeModal } from '../components/CameraBarcodeModal';
 import { triggerFeedback } from '../logic/feedback';
 import { FullscreenButton } from '../components/FullscreenButton';
 import { useShop } from '../logic/useShop';
 import { enqueueSyncItem } from '../logic/cloudSync';
+import { getApprovalRuleForCategory, shouldBlockProtectedActionOffline } from '../logic/approvals';
+import { isOwner } from '../logic/roles';
 import {
   BUILT_IN_PRODUCT_TYPES,
   formatProductType,
@@ -83,6 +86,7 @@ export const OwnerMedicineForm: React.FC<OwnerMedicineFormProps> = ({
   const [isEditingShortCode, setIsEditingShortCode] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPriceApprovalOpen, setIsPriceApprovalOpen] = useState(false);
   const hsnLimit = useLimitWarning();
   const shortCodeLimit = useLimitWarning();
   const barcodeLimit = useLimitWarning();
@@ -273,6 +277,22 @@ export const OwnerMedicineForm: React.FC<OwnerMedicineFormProps> = ({
         setDuplicateMatches(duplicates);
         setIsDuplicateModalOpen(true);
         return;
+      }
+    }
+
+    // Price change approval rule enforcement when editing MRP of an existing medicine
+    if (isEditMode && originalMedicine) {
+      const nextMrpPaise = Math.round(parseFloat(formData.mrpRupees.trim()) * 100);
+      if (nextMrpPaise !== originalMedicine.mrpPaise) {
+        const rule = await getApprovalRuleForCategory('price_change');
+        if (shouldBlockProtectedActionOffline(rule)) {
+          triggerFeedback('error', t('remote_approval.offline_notice'));
+          return;
+        }
+        if (!isOwner(currentUser) || rule === 'remote_approval') {
+          setIsPriceApprovalOpen(true);
+          return;
+        }
       }
     }
 
@@ -1359,6 +1379,18 @@ export const OwnerMedicineForm: React.FC<OwnerMedicineFormProps> = ({
           }
         }}
         onClose={() => setIsCameraScannerOpen(false)}
+      />
+
+      <ApprovalDialog
+        isOpen={isPriceApprovalOpen}
+        actionCategory="price_change"
+        recordDescription={`${formData.name.trim()}: MRP ${formatRupees(originalMedicine?.mrpPaise || 0)} -> ${formData.mrpRupees}`}
+        requesterName={currentUser?.name || t('common.role_cashier')}
+        onApproved={() => {
+          setIsPriceApprovalOpen(false);
+          void executeSaveMedicine();
+        }}
+        onClose={() => setIsPriceApprovalOpen(false)}
       />
 
     </div>

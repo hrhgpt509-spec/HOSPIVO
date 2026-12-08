@@ -24,7 +24,7 @@ import { useBackHandler } from '../logic/androidBack';
 import { OwnerCloudSync } from './OwnerCloudSync';
 import { OwnerAutoBackupPanel } from './settings/OwnerAutoBackupPanel';
 import { OwnerNotificationsPanel } from './settings/OwnerNotificationsPanel';
-import { getCloudConfig, getHomeSyncState, enqueueSyncItem, type CloudConfig, type HomeSyncState } from '../logic/cloudSync';
+import { getCloudConfig, getHomeSyncState, enqueueSyncItem, emitSyncApplied, type CloudConfig, type HomeSyncState } from '../logic/cloudSync';
 
 interface OwnerSettingsProps {
   currentUser?: DBUser | null;
@@ -233,7 +233,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
       drugLicenceNos: editDrugLicence.trim(),
     };
     await db.shop.update(shopDetails.id, updatedShopFields);
-    enqueueSyncItem('shop', shopDetails.id, { id: shopDetails.id, ...updatedShopFields }).catch(() => {});
+    enqueueSyncItem('shop', shopDetails.id, { id: shopDetails.id, ...updatedShopFields }).catch(() => { });
 
     await addAudit(currentUser?.name || 'owner', 'shop_details_updated', 'shop', 'Shop details updated in Settings');
     triggerFeedback('success', t('owner_settings.toast_settings_saved'));
@@ -243,7 +243,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
 
   const handleSaveDiscountLimit = async (limit: number) => {
     await db.settings.put({ key: 'discount_limit', value: limit });
-    enqueueSyncItem('settings', 'discount_limit', { key: 'discount_limit', value: limit }).catch(() => {});
+    enqueueSyncItem('settings', 'discount_limit', { key: 'discount_limit', value: limit }).catch(() => { });
     setDiscountLimit(limit);
     await addAudit(
       currentUser?.name || 'owner',
@@ -257,7 +257,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
 
   const handleSaveAutoLock = async (minutes: number) => {
     await db.settings.put({ key: 'auto_lock_minutes', value: minutes });
-    enqueueSyncItem('settings', 'auto_lock_minutes', { key: 'auto_lock_minutes', value: minutes }).catch(() => {});
+    enqueueSyncItem('settings', 'auto_lock_minutes', { key: 'auto_lock_minutes', value: minutes }).catch(() => { });
     setAutoLockMinutes(minutes);
     await addAudit(
       currentUser?.name || 'owner',
@@ -272,7 +272,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   const handleToggleFullscreenOnLogin = async () => {
     const nextVal = !fullscreenOnLogin;
     await db.settings.put({ key: 'fullscreenOnLogin', value: nextVal });
-    enqueueSyncItem('settings', 'fullscreenOnLogin', { key: 'fullscreenOnLogin', value: nextVal }).catch(() => {});
+    enqueueSyncItem('settings', 'fullscreenOnLogin', { key: 'fullscreenOnLogin', value: nextVal }).catch(() => { });
     setFullscreenOnLogin(nextVal);
     await addAudit(
       currentUser?.name || 'owner',
@@ -286,7 +286,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   const handleSelectLanguage = async (lang: 'en' | 'hi' | 'hinglish') => {
     setLanguage(lang);
     await db.settings.put({ key: 'language', value: lang });
-    enqueueSyncItem('settings', 'language', { key: 'language', value: lang }).catch(() => {});
+    enqueueSyncItem('settings', 'language', { key: 'language', value: lang }).catch(() => { });
     await addAudit(currentUser?.name || 'owner', 'language_updated', 'settings', `Language set to ${lang}`);
     setIsLanguageModalOpen(false);
   };
@@ -342,7 +342,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
         ...ownerUser,
         pinHash: hash,
         pinSalt: salt,
-      }).catch(() => {});
+      }).catch(() => { });
 
       await addAudit(currentUser?.name || 'owner', 'owner_pin_changed', 'auth', 'Owner login PIN changed successfully');
       triggerFeedback('success', t('owner_settings.toast_pin_changed'));
@@ -403,7 +403,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
         enqueueSyncItem('staff', ownerForSync.id, {
           ...ownerForSync,
           approvalPin: updatedApprovalPin,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       await addAudit(
@@ -462,7 +462,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
 
       // 1. Update PIN length setting
       await db.settings.put({ key: 'pinLength', value: targetPinLength });
-      enqueueSyncItem('settings', 'pinLength', { key: 'pinLength', value: targetPinLength }).catch(() => {});
+      enqueueSyncItem('settings', 'pinLength', { key: 'pinLength', value: targetPinLength }).catch(() => { });
 
       // 2. Set new Owner PIN
       const { hash: oHash, salt: oSalt } = await hashPin(plOwnerPin);
@@ -483,13 +483,13 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
         pinSalt: oSalt,
         pinLength: targetPinLength,
         ...(updatedApprovalPin ? { approvalPin: updatedApprovalPin } : {}),
-      }).catch(() => {});
+      }).catch(() => { });
 
       // 4. Mark all other staff users active = false so old PINs cannot be used
       const staffUsers = await db.users.where('role').notEqual('owner').toArray();
       for (const su of staffUsers) {
         await db.users.update(su.id, { active: false });
-        enqueueSyncItem('staff', su.id, { ...su, active: false }).catch(() => {});
+        enqueueSyncItem('staff', su.id, { ...su, active: false }).catch(() => { });
       }
 
       await addAudit(
@@ -508,7 +508,8 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   // Save Approval Rules Matrix
   const handleSaveApprovalRules = async () => {
     await db.settings.put({ key: 'approval_rules', value: approvalRules });
-    enqueueSyncItem('settings', 'approval_rules', { key: 'approval_rules', value: approvalRules }).catch(() => {});
+    emitSyncApplied(['settings']);
+    enqueueSyncItem('settings', 'approval_rules', { key: 'approval_rules', value: approvalRules }).catch(() => { });
     await addAudit(
       currentUser?.name || 'owner',
       'approval_rules_updated',
@@ -723,11 +724,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
                   <span
-                    className={`text-xs sm:text-sm font-bold px-2.5 sm:px-3 py-1 rounded-lg whitespace-nowrap ${
-                      fullscreenOnLogin
+                    className={`text-xs sm:text-sm font-bold px-2.5 sm:px-3 py-1 rounded-lg whitespace-nowrap ${fullscreenOnLogin
                         ? 'bg-primary-fixed text-on-primary-fixed'
                         : 'bg-surface-container text-on-surface-variant'
-                    }`}
+                      }`}
                   >
                     {fullscreenOnLogin ? 'ON' : 'OFF'}
                   </span>
@@ -845,11 +845,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 max-w-[42%] sm:max-w-none">
-                  <span className={`text-xs sm:text-sm px-2.5 py-1 rounded-lg truncate max-w-full ${
-                    cloudConfig?.cloudEnabled && !cloudSyncState?.isConnected
+                  <span className={`text-xs sm:text-sm px-2.5 py-1 rounded-lg truncate max-w-full ${cloudConfig?.cloudEnabled && !cloudSyncState?.isConnected
                       ? 'bg-[#FEF6EE] dark:bg-amber-950/40 text-[#B54708] dark:text-amber-300 font-bold'
                       : 'bg-surface-container text-on-surface-variant font-medium'
-                  }`}>
+                    }`}>
                     {!cloudConfig?.cloudEnabled
                       ? t('cloud_sync.local_mode_title')
                       : cloudSyncState?.isConnected
@@ -976,11 +975,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                         <button
                           type="button"
                           onClick={() => setApprovalRules((r) => ({ ...r, [item.key]: 'local_pin' }))}
-                          className={`min-h-[44px] py-2 px-3 sm:px-4 rounded-xl flex items-center gap-1.5 sm:gap-2 font-label-sub-english text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                            currentRule === 'local_pin'
+                          className={`min-h-[44px] py-2 px-3 sm:px-4 rounded-xl flex items-center gap-1.5 sm:gap-2 font-label-sub-english text-xs sm:text-sm font-bold transition-all cursor-pointer ${currentRule === 'local_pin'
                               ? 'bg-primary text-on-primary shadow-sm'
                               : 'text-on-surface-variant hover:bg-surface-container'
-                          }`}
+                            }`}
                         >
                           {currentRule === 'local_pin' && (
                             <Icon name="check_circle" className="text-[18px] text-on-primary shrink-0" />
@@ -997,13 +995,12 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                               setApprovalRules((r) => ({ ...r, [item.key]: 'remote_approval' }));
                             }
                           }}
-                          className={`min-h-[44px] py-2 px-3 sm:px-4 rounded-xl flex items-center gap-1.5 sm:gap-2 font-label-sub-english text-xs sm:text-sm font-bold transition-all ${
-                            !cloudConfig?.cloudEnabled
+                          className={`min-h-[44px] py-2 px-3 sm:px-4 rounded-xl flex items-center gap-1.5 sm:gap-2 font-label-sub-english text-xs sm:text-sm font-bold transition-all ${!cloudConfig?.cloudEnabled
                               ? 'text-outline-variant opacity-50 cursor-not-allowed'
                               : currentRule === 'remote_approval'
-                              ? 'bg-primary text-on-primary shadow-sm cursor-pointer'
-                              : 'text-on-surface-variant hover:bg-surface-container cursor-pointer'
-                          }`}
+                                ? 'bg-primary text-on-primary shadow-sm cursor-pointer'
+                                : 'text-on-surface-variant hover:bg-surface-container cursor-pointer'
+                            }`}
                           title={!cloudConfig?.cloudEnabled ? 'Cloud mode only' : undefined}
                         >
                           {currentRule === 'remote_approval' && (
@@ -1019,11 +1016,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                         <button
                           type="button"
                           onClick={() => setApprovalRules((r) => ({ ...r, [item.key]: 'blocked_offline' }))}
-                          className={`min-h-[44px] py-2 px-3 sm:px-4 rounded-xl flex items-center gap-1.5 sm:gap-2 font-label-sub-english text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                            currentRule === 'blocked_offline'
+                          className={`min-h-[44px] py-2 px-3 sm:px-4 rounded-xl flex items-center gap-1.5 sm:gap-2 font-label-sub-english text-xs sm:text-sm font-bold transition-all cursor-pointer ${currentRule === 'blocked_offline'
                               ? 'bg-tertiary-container text-on-tertiary-container shadow-sm'
                               : 'text-on-surface-variant hover:bg-surface-container'
-                          }`}
+                            }`}
                         >
                           {currentRule === 'blocked_offline' && (
                             <Icon name="block" className="text-[18px] text-on-tertiary-container shrink-0" />
@@ -1191,11 +1187,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                   key={pct}
                   type="button"
                   onClick={() => handleSaveDiscountLimit(pct)}
-                  className={`h-14 rounded-2xl font-bold text-lg cursor-pointer transition-all ${
-                    discountLimit === pct
+                  className={`h-14 rounded-2xl font-bold text-lg cursor-pointer transition-all ${discountLimit === pct
                       ? 'bg-primary text-on-primary shadow-md'
                       : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
-                  }`}
+                    }`}
                 >
                   {pct}%
                 </button>
@@ -1230,11 +1225,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                   key={mins}
                   type="button"
                   onClick={() => handleSaveAutoLock(mins)}
-                  className={`h-14 rounded-2xl font-bold text-base cursor-pointer transition-all ${
-                    autoLockMinutes === mins
+                  className={`h-14 rounded-2xl font-bold text-base cursor-pointer transition-all ${autoLockMinutes === mins
                       ? 'bg-primary text-on-primary shadow-md'
                       : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
-                  }`}
+                    }`}
                 >
                   {mins} min
                 </button>
@@ -1268,11 +1262,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                   key={item.code}
                   type="button"
                   onClick={() => handleSelectLanguage(item.code)}
-                  className={`h-16 px-4 rounded-2xl flex items-center justify-between cursor-pointer transition-all ${
-                    language === item.code
+                  className={`h-16 px-4 rounded-2xl flex items-center justify-between cursor-pointer transition-all ${language === item.code
                       ? 'bg-primary text-on-primary shadow-md'
                       : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
-                  }`}
+                    }`}
                 >
                   <div className="flex flex-col text-left">
                     <span className="font-bold text-lg">{item.label}</span>
@@ -1387,8 +1380,8 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
               {pinStep === 1
                 ? t('owner_settings.label_current_pin')
                 : pinStep === 2
-                ? t('owner_settings.label_new_pin')
-                : t('owner_settings.label_confirm_pin')}
+                  ? t('owner_settings.label_new_pin')
+                  : t('owner_settings.label_confirm_pin')}
             </span>
 
             {/* Dots */}
@@ -1398,11 +1391,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`w-5 h-5 rounded-full border-2 transition-all ${
-                      idx < val.length
+                    className={`w-5 h-5 rounded-full border-2 transition-all ${idx < val.length
                         ? 'bg-primary border-primary scale-110'
                         : 'border-outline-variant bg-surface-container'
-                    }`}
+                      }`}
                   />
                 );
               })}
@@ -1488,8 +1480,8 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
               {pinStep === 1
                 ? t('owner_settings.label_current_pin')
                 : pinStep === 2
-                ? t('owner_settings.label_new_pin')
-                : t('owner_settings.label_confirm_pin')}
+                  ? t('owner_settings.label_new_pin')
+                  : t('owner_settings.label_confirm_pin')}
             </span>
 
             {/* Dots */}
@@ -1499,11 +1491,10 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`w-5 h-5 rounded-full border-2 transition-all ${
-                      idx < val.length
+                    className={`w-5 h-5 rounded-full border-2 transition-all ${idx < val.length
                         ? 'bg-primary border-primary scale-110'
                         : 'border-outline-variant bg-surface-container'
-                    }`}
+                      }`}
                   />
                 );
               })}

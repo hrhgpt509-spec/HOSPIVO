@@ -290,6 +290,7 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
           {/* Security Alert Banner when Staff uses Permission PIN */}
           <div className="w-full max-w-6xl mx-auto mt-3">
             <PermissionPinAlertBanner
+              currentUser={currentUser as any}
               openModalSignal={openPinRotateSignal}
               onModalSignalHandled={onPinRotateSignalHandled}
             />

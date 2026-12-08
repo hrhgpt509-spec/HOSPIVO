@@ -1953,10 +1953,19 @@ export interface TranslationSchema {
     security_pin_alert_title: string;
     security_pin_alert_desc: string;
     btn_change_permission_pin: string;
+    btn_auto_generate_approval_pin: string;
+    btn_set_custom_approval_pin: string;
     btn_dismiss_alert: string;
     modal_change_perm_pin_title: string;
     modal_change_perm_pin_sub: string;
+    label_confirm_owner_pin: string;
+    label_new_approval_pin: string;
+    err_owner_pin_incorrect: string;
     err_perm_pin_same_current: string;
     toast_perm_pin_changed: string;
+    generated_approval_pin_title: string;
+    generated_approval_pin_sub: string;
+    btn_copy_pin: string;
+    toast_pin_copied: string;
   };
 }

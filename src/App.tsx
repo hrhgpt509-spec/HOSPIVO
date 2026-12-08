@@ -22,6 +22,7 @@ import {
 } from './logic/multiShop';
 import { initAutoBackupScheduler } from './logic/autoBackup';
 import { initNotificationDeepLinks } from './logic/notifications';
+import { setActiveSessionRole } from './logic/roles';
 
 // Default 5 minutes of inactivity triggers auto-lock
 export const DEFAULT_INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
@@ -90,6 +91,10 @@ export function App() {
   useEffect(() => {
     return initAndroidBackListener();
   }, []);
+
+  useEffect(() => {
+    setActiveSessionRole(!isLocked && currentUser ? currentUser.role : null);
+  }, [currentUser, isLocked]);
 
   // Silent automatic cloud sync, offline/online & Capacitor Network listeners, and Realtime subscription
   useEffect(() => {

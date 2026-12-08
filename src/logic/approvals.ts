@@ -440,7 +440,7 @@ export async function recordPermissionPinDiscountAlert(params: {
     alert.operatorName,
     'permission_pin_discount_alert',
     params.billNo,
-    `Staff ${alert.operatorName} authorized ${params.discountPercent}% discount (${params.discountPaise}p) using Permission PIN`
+    `Staff ${alert.operatorName} authorized ${params.discountPercent}% discount (${params.discountPaise}p) using Approval PIN`
   );
 
   try {
@@ -455,12 +455,15 @@ export async function recordPermissionPinDiscountAlert(params: {
   }
 
   try {
-    const { notifyPermissionPinUsed } = await import('./notifications');
-    await notifyPermissionPinUsed({
-      operatorName: alert.operatorName,
-      billNo: alert.billNo,
-      discountPercent: alert.discountPercent,
-    });
+    const { isOwnerSessionActive } = await import('./roles');
+    if (isOwnerSessionActive()) {
+      const { notifyPermissionPinUsed } = await import('./notifications');
+      await notifyPermissionPinUsed({
+        operatorName: alert.operatorName,
+        billNo: alert.billNo,
+        discountPercent: alert.discountPercent,
+      });
+    }
   } catch {
     // Non-fatal
   }
@@ -545,4 +548,112 @@ export async function rotateApprovalPinWithValidation(
   }
 
   return { ok: true };
+}
+
+/**
+ * Verifies the Owner's login PIN before allowing Approval PIN rotation.
+ */
+export async function verifyOwnerPinForApprovalRotation(ownerPin: string): Promise<boolean> {
+  const reqLen = await getPinLengthSetting();
+  if (!/^\d+$/.test(ownerPin) || ownerPin.length !== reqLen) {
+    return false;
+  }
+  const users = await getAllUsers();
+  const owners = users.filter((u) => u.role === 'owner' || u.id === 'owner');
+  for (const owner of owners) {
+    if (owner.pinHash && owner.pinSalt) {
+      if (await verifyPin(ownerPin, owner)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Generates a cryptographically random numeric Approval PIN matching the store's PIN length
+ * that is guaranteed to differ from the previous Approval PIN, Owner PIN, and all Staff PINs.
+ */
+export async function generateUniqueRandomApprovalPin(): Promise<string> {
+  const reqLen = await getPinLengthSetting();
+  const users = await getAllUsers();
+  const maxVal = Math.pow(10, reqLen);
+
+  for (let attempt = 0; attempt < 200; attempt++) {
+    let rawNum: number;
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      rawNum = buf[0] % maxVal;
+    } else {
+      rawNum = Math.floor(Math.random() * maxVal);
+    }
+    const candidate = String(rawNum).padStart(reqLen, '0');
+
+    // Skip trivial all-same-digit PINs (e.g., 0000, 1111)
+    if (new Set(candidate.split('')).size <= 1) continue;
+
+    if (await isPinEqualToApprovalPin(candidate)) continue;
+
+    let collidesWithUser = false;
+    for (const user of users) {
+      if (user.pinHash && user.pinSalt) {
+        if (await verifyPin(candidate, user)) {
+          collidesWithUser = true;
+          break;
+        }
+      }
+    }
+    if (!collidesWithUser) {
+      return candidate;
+    }
+  }
+
+  throw new Error('Unable to generate unique Approval PIN');
+}
+
+export interface RotateApprovalPinWithOwnerResult {
+  ok: boolean;
+  newPin?: string;
+  error?: string;
+}
+
+/**
+ * Verifies Owner PIN, auto-generates a unique Approval PIN, saves it to Dexie,
+ * queues cloud sync, and resolves active security alerts.
+ */
+export async function autoRotateApprovalPinWithOwnerPin(
+  ownerPin: string
+): Promise<RotateApprovalPinWithOwnerResult> {
+  const ownerOk = await verifyOwnerPinForApprovalRotation(ownerPin);
+  if (!ownerOk) {
+    return { ok: false, error: 'owner_pin_incorrect' };
+  }
+
+  const newPin = await generateUniqueRandomApprovalPin();
+  const res = await rotateApprovalPinWithValidation(newPin);
+  if (!res.ok) {
+    return { ok: false, error: res.error };
+  }
+  return { ok: true, newPin };
+}
+
+/**
+ * Verifies Owner PIN, validates custom Approval PIN (length + uniqueness),
+ * saves it to Dexie, queues cloud sync, and resolves active security alerts.
+ */
+export async function customRotateApprovalPinWithOwnerPin(
+  ownerPin: string,
+  customNewPin: string
+): Promise<RotateApprovalPinWithOwnerResult> {
+  const ownerOk = await verifyOwnerPinForApprovalRotation(ownerPin);
+  if (!ownerOk) {
+    return { ok: false, error: 'owner_pin_incorrect' };
+  }
+
+  const res = await rotateApprovalPinWithValidation(customNewPin);
+  if (!res.ok) {
+    return { ok: false, error: res.error };
+  }
+  return { ok: true, newPin: customNewPin };
 }

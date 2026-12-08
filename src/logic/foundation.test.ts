@@ -9,6 +9,8 @@ import {
   recordPermissionPinDiscountAlert,
   getPermissionPinSecurityAlerts,
   rotateApprovalPinWithValidation,
+  autoRotateApprovalPinWithOwnerPin,
+  customRotateApprovalPinWithOwnerPin,
   resolveExcessDiscountGate,
   _resetApprovalStoreForTesting,
   _seedUserForTesting,
@@ -257,7 +259,13 @@ describe('auth.ts Login wait tests', () => {
 });
 
 import { capitalizeWords, toUpperAlphanumeric, filterDigits } from './format';
-import { isOwner, canSeeProfit, canSeePurchasePrice } from './roles';
+import {
+  isOwner,
+  canSeeProfit,
+  canSeePurchasePrice,
+  setActiveSessionRole,
+  isOwnerSessionActive,
+} from './roles';
 import type { DBUser } from '../db';
 
 describe('format.ts auto-capitalization and input helpers', () => {
@@ -380,6 +388,64 @@ describe('Permission PIN security notification & rotation validation', () => {
     expect(rotated.ok).toBe(true);
     expect((await getPermissionPinSecurityAlerts()).length).toBe(0);
     expect((await verifyApprovalPin('7788')).ok).toBe(true);
+  });
+
+  it('restricts Approval PIN alerts to Owner session and auto-generates a unique Approval PIN after Owner PIN confirmation', async () => {
+    _resetApprovalStoreForTesting();
+    const ownerHash = await hashPin('1111');
+    const staffHash = await hashPin('2222');
+    _seedUserForTesting({
+      id: 'owner',
+      name: 'Owner',
+      role: 'owner',
+      pinHash: ownerHash.hash,
+      pinSalt: ownerHash.salt,
+      active: true,
+    });
+    _seedUserForTesting({
+      id: 'staff-1',
+      name: 'Raju',
+      role: 'cashier',
+      pinHash: staffHash.hash,
+      pinSalt: staffHash.salt,
+      active: true,
+    });
+    await setApprovalPin('9999');
+
+    // Staff session must NOT be treated as Owner session
+    setActiveSessionRole('cashier');
+    expect(isOwnerSessionActive()).toBe(false);
+
+    await recordPermissionPinDiscountAlert({
+      operatorName: 'Raju',
+      billId: 99,
+      billNo: '25-26/0099',
+      totalPaise: 50000,
+      discountPaise: 10000,
+      discountPercent: 20,
+    });
+    expect((await getPermissionPinSecurityAlerts()).length).toBe(1);
+
+    // Owner session IS active
+    setActiveSessionRole('owner');
+    expect(isOwnerSessionActive()).toBe(true);
+
+    // Wrong Owner PIN fails and keeps alert open
+    const badAttempt = await autoRotateApprovalPinWithOwnerPin('0000');
+    expect(badAttempt.ok).toBe(false);
+    expect(badAttempt.error).toBe('owner_pin_incorrect');
+    expect((await getPermissionPinSecurityAlerts()).length).toBe(1);
+
+    // Valid Owner PIN auto-generates a unique Approval PIN and resolves the alert
+    const goodAttempt = await autoRotateApprovalPinWithOwnerPin('1111');
+    expect(goodAttempt.ok).toBe(true);
+    expect(goodAttempt.newPin).toMatch(/^\d{4}$/);
+    expect(goodAttempt.newPin).not.toBe('1111');
+    expect(goodAttempt.newPin).not.toBe('2222');
+    expect(goodAttempt.newPin).not.toBe('9999');
+    expect((await verifyApprovalPin(goodAttempt.newPin!)).ok).toBe(true);
+    expect((await getPermissionPinSecurityAlerts()).length).toBe(0);
+    setActiveSessionRole(null);
   });
 
   it('routes Owner excess discount to confirmation dialog (no PIN, block, or remote approval) while keeping Staff gated', () => {

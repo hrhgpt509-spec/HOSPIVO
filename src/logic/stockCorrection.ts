@@ -78,16 +78,27 @@ export async function getStockCorrectionApprovalRule(): Promise<ApprovalRuleType
 }
 
 /**
- * Evaluates whether stock correction can proceed offline under the given approval rule.
- * In Local-only / offline mode, only 'local_pin' is permitted; 'blocked_offline' (and
- * any non-local_pin rule) is blocked.
+ * Evaluates whether stock correction can proceed under the given approval rule
+ * and current connectivity state.
+ * - 'local_pin' -> allowed via Approval PIN
+ * - 'remote_approval' -> allowed via Remote Approval (or PIN fallback in ApprovalDialog)
+ * - 'blocked_offline' -> blocked when offline; allowed via Approval PIN when online
  */
-export function evaluateStockCorrectionRule(rule: ApprovalRuleType): {
+export function evaluateStockCorrectionRule(
+  rule: ApprovalRuleType,
+  isOnline = false
+): {
   allowed: boolean;
   requiresPin: boolean;
   blocked: boolean;
 } {
   if (rule === 'local_pin') {
+    return { allowed: true, requiresPin: true, blocked: false };
+  }
+  if (rule === 'remote_approval') {
+    return { allowed: true, requiresPin: false, blocked: false };
+  }
+  if (rule === 'blocked_offline' && isOnline) {
     return { allowed: true, requiresPin: true, blocked: false };
   }
   return { allowed: false, requiresPin: false, blocked: true };

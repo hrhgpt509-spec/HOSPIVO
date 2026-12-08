@@ -39,6 +39,7 @@ import {
 
 describe('cloudSync & remote approvals engine', () => {
   beforeEach(async () => {
+    vi.restoreAllMocks();
     // Clear outbox, settings, and approval requests
     await db.syncOutbox.clear();
     await db.approvalRequests.clear();
@@ -943,9 +944,14 @@ describe('cloudSync & remote approvals engine', () => {
           expect(networkCb).not.toBeNull();
           networkCb!({ connected: true });
 
-          // Wait briefly for silent async flush
-          await new Promise((r) => setTimeout(r, 400));
-
+          // Wait deterministically for silent async flush on reconnect
+          await vi.waitFor(
+            async () => {
+              const count = await db.syncOutbox.where('status').equals('pending').count();
+              expect(count).toBe(0);
+            },
+            { timeout: 3000, interval: 25 }
+          );
           const remainingPending = await db.syncOutbox.where('status').equals('pending').count();
           expect(remainingPending).toBe(0);
           expect(pushedEvents.map((e) => e.entity_type)).toEqual(

@@ -7,7 +7,14 @@ import {
   evaluateStockCorrectionRule,
   getStockCorrectionApprovalRule,
 } from './stockCorrection';
-import { DEFAULT_APPROVAL_RULES } from './approvals';
+import {
+  DEFAULT_APPROVAL_RULES,
+  getApprovalRuleForCategory,
+  shouldBlockProtectedActionOffline,
+  type ApprovalActionCategory,
+} from './approvals';
+import { getBillReturnApprovalRule } from './billingFlow';
+import { getCashMismatchApprovalRule } from './dinBand';
 
 describe('stockCorrection.ts', () => {
   let medicineId: number;
@@ -205,6 +212,57 @@ describe('stockCorrection.ts', () => {
       requiresPin: true,
       blocked: false,
     });
+  });
+
+  it('persists and enforces switching all 5 approval rules from Remote approval to Blocked offline', async () => {
+    const categories: ApprovalActionCategory[] = [
+      'delete_or_correct_bill',
+      'price_change',
+      'discount_above_limit',
+      'stock_correction',
+      'cash_mismatch',
+    ];
+
+    // 1. Set all 5 rules to remote_approval
+    const remoteRules = Object.fromEntries(categories.map((c) => [c, 'remote_approval']));
+    await db.settings.put({ key: 'approval_rules', value: remoteRules });
+
+    for (const cat of categories) {
+      const rule = await getApprovalRuleForCategory(cat);
+      expect(rule).toBe('remote_approval');
+      expect(shouldBlockProtectedActionOffline(rule, false)).toBe(false);
+      expect(shouldBlockProtectedActionOffline(rule, true)).toBe(false);
+    }
+    expect(evaluateStockCorrectionRule(await getStockCorrectionApprovalRule(), false)).toEqual({
+      allowed: true,
+      requiresPin: false,
+      blocked: false,
+    });
+    expect(await getBillReturnApprovalRule()).toBe('remote_approval');
+    expect(await getCashMismatchApprovalRule()).toBe('remote_approval');
+
+    // 2. Switch all 5 rules from remote_approval -> blocked_offline
+    const blockedRules = Object.fromEntries(categories.map((c) => [c, 'blocked_offline']));
+    await db.settings.put({ key: 'approval_rules', value: blockedRules });
+
+    for (const cat of categories) {
+      const rule = await getApprovalRuleForCategory(cat);
+      expect(rule).toBe('blocked_offline');
+      expect(shouldBlockProtectedActionOffline(rule, false)).toBe(true);
+      expect(shouldBlockProtectedActionOffline(rule, true)).toBe(false);
+    }
+    expect(evaluateStockCorrectionRule(await getStockCorrectionApprovalRule(), false)).toEqual({
+      allowed: false,
+      requiresPin: false,
+      blocked: true,
+    });
+    expect(evaluateStockCorrectionRule(await getStockCorrectionApprovalRule(), true)).toEqual({
+      allowed: true,
+      requiresPin: true,
+      blocked: false,
+    });
+    expect(await getBillReturnApprovalRule()).toBe('blocked_offline');
+    expect(await getCashMismatchApprovalRule()).toBe('blocked_offline');
   });
 });
 

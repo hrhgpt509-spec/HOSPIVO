@@ -2,7 +2,8 @@ import Dexie from 'dexie';
 import { Capacitor } from '@capacitor/core';
 import { scheduleAutoBackupAfterChange } from './autoBackup';
 import { deleteAllLocalBackupFiles } from './backup';
-import { notifyPendingApprovalRequest } from './notifications';
+import { notifyPendingApprovalRequest, notifyPermissionPinUsed } from './notifications';
+import { isOwnerSessionActive } from './roles';
 import {
   db,
   resetDatabase,
@@ -1110,7 +1111,7 @@ export async function applyRemoteEvent(event: any): Promise<void> {
         } else {
           await db.approvalRequests.put(req);
           if (req.status === 'pending') {
-            void notifyPendingApprovalRequest(req.summary, req.requestedBy).catch(() => {});
+            void notifyPendingApprovalRequest(req.summary, req.requestedBy).catch(() => { });
           }
         }
       }
@@ -1142,6 +1143,8 @@ export async function applyRemoteEvent(event: any): Promise<void> {
         'discount_limit',
         'auto_lock_minutes',
         'approval_rules',
+        'approval_pin',
+        'permission_pin_security_alerts',
         'pinLength',
         'fullscreenOnLogin',
         'language',
@@ -1149,6 +1152,16 @@ export async function applyRemoteEvent(event: any): Promise<void> {
       const key = String(payload.key || event.entity_id || '');
       if (SHARED_SETTING_KEYS.has(key) && payload.value !== undefined) {
         await db.settings.put({ key, value: payload.value });
+        if (key === 'permission_pin_security_alerts' && isOwnerSessionActive() && Array.isArray(payload.value)) {
+          const latestActive = payload.value.find((a: any) => a && !a.dismissed);
+          if (latestActive) {
+            void notifyPermissionPinUsed({
+              operatorName: String(latestActive.operatorName || 'Staff'),
+              billNo: String(latestActive.billNo || ''),
+              discountPercent: Number(latestActive.discountPercent || 0),
+            }).catch(() => {});
+          }
+        }
       }
       break;
     }
@@ -1704,7 +1717,7 @@ export async function createRemoteApprovalRequest(params: {
 
   await enqueueSyncItem('approval_request', id, request);
   if (config.cloudEnabled && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
-    runSyncCycle({ force: true }).catch(() => {});
+    runSyncCycle({ force: true }).catch(() => { });
   }
 
   return request;
@@ -2631,8 +2644,12 @@ export async function ensureCloudSyncActive(options?: { reconnectRealtime?: bool
       if (options?.reconnectRealtime) {
         stopRealtimeSync();
       }
-      await startRealtimeSync(session.cloudShopUuid);
       void registerCurrentDeviceInCloud().catch(() => { });
+      await Promise.all([
+        startRealtimeSync(session.cloudShopUuid),
+        runSyncCycle(),
+      ]);
+      return;
     }
     await runSyncCycle();
   } catch {

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { db } from '../db';
+import { isOwnerSessionActive } from './roles';
 
 export type NotificationCadence = 'instant' | 'daily' | 'weekly';
 export type NotificationCategoryId =
@@ -284,15 +285,16 @@ export async function notifyPendingApprovalRequest(
 }
 
 /**
- * Fires an immediate Android local security notification when a staff operator
- * uses the Permission PIN to authorize an excess discount on a bill.
- * Tapping it deep-links straight to the Owner Permission PIN rotation prompt.
+ * Fires an immediate Android local security notification ONLY when the active
+ * session is logged in as the Owner account, informing them that a staff operator
+ * used the Approval PIN for an excess discount.
  */
 export async function notifyPermissionPinUsed(params: {
   operatorName: string;
   billNo: string;
   discountPercent: number;
 }): Promise<void> {
+  if (!isOwnerSessionActive()) return;
   if (!Capacitor.isNativePlatform()) return;
   try {
     const config = await getNotificationsConfig();
@@ -304,8 +306,8 @@ export async function notifyPermissionPinUsed(params: {
       notifications: [
         {
           id: Math.floor(Date.now() % 100000) + 9500,
-          title: 'Security Alert: Permission PIN Used',
-          body: `${params.operatorName} gave ${params.discountPercent}% discount on ${params.billNo}. Tap to change Permission PIN.`,
+          title: 'Security Alert: Approval PIN Used',
+          body: `${params.operatorName} gave ${params.discountPercent}% discount on ${params.billNo}. Tap to rotate Approval PIN.`,
           schedule: { at: new Date(Date.now() + 250) },
           extra: { targetScreen: 'owner_pin_rotate' },
         },

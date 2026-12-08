@@ -31,6 +31,10 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
   const evalResult = evaluateCashMismatch(expectedCashPaise, countedCashPaise);
   const isExactMatch = evalResult.kind === 'match';
   const canProceedToStep3 = isExactMatch || mismatchAuthorized;
+  const isBlockedOfflineNow =
+    mismatchRule === 'blocked_offline' &&
+    typeof navigator !== 'undefined' &&
+    navigator.onLine === false;
 
   const backBtn = tButton('suppliers.btn_back');
   const pinBtn = tButton('din_band.btn_verify_pin');
@@ -43,33 +47,31 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
         {/* Status Banner when Mismatched */}
         {!isExactMatch && !mismatchAuthorized && (
           <div
-            className={`w-full rounded-2xl p-space-md shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${
-              mismatchRule === 'local_pin'
+            className={`w-full rounded-2xl p-space-md shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${!isBlockedOfflineNow
                 ? 'bg-error-container text-on-error-container border-error/40'
                 : 'bg-tertiary-fixed text-on-tertiary-fixed border-tertiary/50'
-            }`}
+              }`}
           >
             <div className="flex items-center gap-space-md">
               <div
-                className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                  mismatchRule === 'local_pin'
+                className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${!isBlockedOfflineNow
                     ? 'bg-error text-on-error'
                     : 'bg-tertiary text-on-tertiary'
-                }`}
+                  }`}
               >
                 <Icon
-                  name={mismatchRule === 'local_pin' ? 'warning' : 'cloud_off'}
+                  name={!isBlockedOfflineNow ? 'warning' : 'cloud_off'}
                   className="text-[30px]"
                 />
               </div>
               <div className="flex flex-col">
                 <span className="font-headline-md text-lg sm:text-xl font-bold leading-snug">
-                  {mismatchRule === 'local_pin'
+                  {!isBlockedOfflineNow
                     ? t('din_band.mismatch_pin_banner_title')
                     : t('din_band.mismatch_blocked_banner')}
                 </span>
                 <span className="text-sm opacity-90">
-                  {mismatchRule === 'local_pin'
+                  {!isBlockedOfflineNow
                     ? t('din_band.mismatch_pin_banner_sub')
                     : t('din_band.mismatch_incomplete_alert')}
                 </span>
@@ -120,17 +122,15 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
 
         {/* Row 3: Difference Card */}
         <div
-          className={`rounded-2xl p-4 sm:p-space-lg shadow-md border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0 ${
-            canProceedToStep3
+          className={`rounded-2xl p-4 sm:p-space-lg shadow-md border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0 ${canProceedToStep3
               ? 'bg-primary-fixed/30 border-primary/40 text-on-surface'
               : 'bg-error-container border-error/50 text-on-error-container'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-3 sm:gap-space-md min-w-0 flex-1">
             <div
-              className={`w-12 h-12 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${
-                canProceedToStep3 ? 'bg-primary text-on-primary' : 'bg-error text-on-error'
-              }`}
+              className={`w-12 h-12 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${canProceedToStep3 ? 'bg-primary text-on-primary' : 'bg-error text-on-error'
+                }`}
             >
               <Icon
                 name={
@@ -145,16 +145,14 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
             </div>
             <div className="flex flex-col min-w-0 flex-1">
               <span
-                className={`font-headline-md text-lg sm:text-2xl font-bold break-words ${
-                  canProceedToStep3 ? 'text-primary' : 'text-error'
-                }`}
+                className={`font-headline-md text-lg sm:text-2xl font-bold break-words ${canProceedToStep3 ? 'text-primary' : 'text-error'
+                  }`}
               >
                 {t('din_band.diff_label')}
               </span>
               <span
-                className={`text-xs sm:text-base font-bold break-words ${
-                  canProceedToStep3 ? 'text-primary' : 'text-error'
-                }`}
+                className={`text-xs sm:text-base font-bold break-words ${canProceedToStep3 ? 'text-primary' : 'text-error'
+                  }`}
               >
                 {isExactMatch
                   ? t('din_band.diff_exact')
@@ -167,9 +165,8 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0 min-w-0">
             <span
-              className={`font-display-total text-2xl sm:text-[36px] lg:text-[44px] font-extrabold tracking-tight tabular-nums break-words ${
-                canProceedToStep3 ? 'text-primary' : 'text-error'
-              }`}
+              className={`font-display-total text-2xl sm:text-[36px] lg:text-[44px] font-extrabold tracking-tight tabular-nums break-words ${canProceedToStep3 ? 'text-primary' : 'text-error'
+                }`}
             >
               {isExactMatch
                 ? formatRupees(0)
@@ -217,7 +214,7 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
             </button>
           )}
 
-          {!canProceedToStep3 && mismatchRule === 'local_pin' && (
+          {!canProceedToStep3 && !isBlockedOfflineNow && (
             <button
               type="button"
               onClick={onOpenApprovalPin}
@@ -239,11 +236,10 @@ export const Step2CashMatch: React.FC<Step2CashMatchProps> = ({
             type="button"
             disabled={!canProceedToStep3}
             onClick={onNext}
-            className={`h-14 min-h-[56px] px-space-xl rounded-2xl flex items-center gap-2.5 transition-all ${
-              canProceedToStep3
+            className={`h-14 min-h-[56px] px-space-xl rounded-2xl flex items-center gap-2.5 transition-all ${canProceedToStep3
                 ? 'bg-primary hover:bg-primary-container text-on-primary shadow-md cursor-pointer'
                 : 'bg-surface-container-high text-outline cursor-not-allowed opacity-70'
-            }`}
+              }`}
           >
             <div className="flex flex-col items-start leading-none">
               <span className="font-button-text text-lg font-bold">{nextBtn.main}</span>
