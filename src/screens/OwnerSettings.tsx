@@ -1012,9 +1012,21 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setAutoChangeConfig((prev) => ({ ...prev, enabled: !prev.enabled }))
-                  }
+                  onClick={() => {
+                    const nextEnabled = !autoChangeConfig.enabled;
+                    const next: ApprovalPinAutoChangeConfig = {
+                      ...autoChangeConfig,
+                      enabled: nextEnabled,
+                      scope:
+                        nextEnabled && autoChangeConfig.scope === 'manual_only'
+                          ? 'after_staff_discount'
+                          : !nextEnabled
+                            ? 'manual_only'
+                            : autoChangeConfig.scope,
+                    };
+                    setAutoChangeConfig(next);
+                    void setApprovalPinAutoChangeConfig(next);
+                  }}
                   className={`min-h-[44px] px-4 rounded-xl font-bold text-sm transition-all cursor-pointer shrink-0 ${
                     autoChangeConfig.enabled
                       ? 'bg-primary text-on-primary shadow-sm'
@@ -1044,13 +1056,15 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                     <button
                       key={val}
                       type="button"
-                      onClick={() =>
-                        setAutoChangeConfig((prev) => ({
-                          ...prev,
+                      onClick={() => {
+                        const next: ApprovalPinAutoChangeConfig = {
+                          ...autoChangeConfig,
                           scope: val,
-                          enabled: val === 'manual_only' ? false : prev.enabled,
-                        }))
-                      }
+                          enabled: val !== 'manual_only',
+                        };
+                        setAutoChangeConfig(next);
+                        void setApprovalPinAutoChangeConfig(next);
+                      }}
                       className={`min-h-[48px] px-3.5 py-2 rounded-xl text-left text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
                         autoChangeConfig.scope === val
                           ? 'bg-primary text-on-primary border-primary shadow-sm'
@@ -1081,7 +1095,11 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                     <button
                       key={val}
                       type="button"
-                      onClick={() => setAutoChangeConfig((prev) => ({ ...prev, timing: val }))}
+                      onClick={() => {
+                        const next: ApprovalPinAutoChangeConfig = { ...autoChangeConfig, timing: val };
+                        setAutoChangeConfig(next);
+                        void setApprovalPinAutoChangeConfig(next);
+                      }}
                       className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
                         autoChangeConfig.timing === val
                           ? 'bg-primary text-on-primary border-primary shadow-sm'
@@ -1109,7 +1127,11 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                     <button
                       key={val}
                       type="button"
-                      onClick={() => setAutoChangeConfig((prev) => ({ ...prev, pinRule: val }))}
+                      onClick={() => {
+                        const next: ApprovalPinAutoChangeConfig = { ...autoChangeConfig, pinRule: val };
+                        setAutoChangeConfig(next);
+                        void setApprovalPinAutoChangeConfig(next);
+                      }}
                       className={`min-h-[48px] px-3.5 py-2 rounded-xl text-left text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
                         autoChangeConfig.pinRule === val
                           ? 'bg-primary text-on-primary border-primary shadow-sm'

@@ -1766,6 +1766,10 @@ export interface TranslationSchema {
     rename_err_too_long: string;
     toast_device_renamed: string;
     stale_device_badge: string;
+    owner_device_badge: string;
+    btn_set_owner_device: string;
+    toast_owner_device_updated: string;
+    owner_device_hint: string;
     btn_delete_device: string;
     toast_device_deleted: string;
   };

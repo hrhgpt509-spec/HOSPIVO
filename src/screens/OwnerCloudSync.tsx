@@ -21,6 +21,8 @@ import {
   renameConnectedDevice,
   isDeviceStale,
   deleteConnectedDevice,
+  getOwnerDeviceId,
+  setOwnerDeviceId,
   MAX_DEVICE_NAME_LENGTH,
   type CloudConfig,
   type HomeSyncState,
@@ -76,6 +78,9 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
   const [isRenaming, setIsRenaming] = useState(false);
   const [pendingDeleteDevice, setPendingDeleteDevice] = useState<ConnectedDeviceInfo | null>(null);
   const [isDeletingDevice, setIsDeletingDevice] = useState(false);
+  const [ownerDeviceId, setOwnerDeviceIdState] = useState<string | null>(null);
+  const [pendingOwnerDevice, setPendingOwnerDevice] = useState<ConnectedDeviceInfo | null>(null);
+  const [isUpdatingOwnerDevice, setIsUpdatingOwnerDevice] = useState(false);
   const ownerAccountRef = useRef<HTMLElement | null>(null);
 
   useBackHandler(isAuthModalOpen, () => setIsAuthModalOpen(false));
@@ -107,8 +112,12 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
     setIsLoadingDevices(true);
     try {
       await registerCurrentDeviceInCloud().catch(() => {});
-      const list = await listConnectedDevices();
+      const [list, designatedId] = await Promise.all([
+        listConnectedDevices(),
+        getOwnerDeviceId(),
+      ]);
       setConnectedDevices(list);
+      setOwnerDeviceIdState(designatedId);
     } catch {
       // Non-fatal
     } finally {
@@ -207,12 +216,32 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
     try {
       await deleteConnectedDevice(target.deviceId);
       triggerFeedback('success', t('cloud_sync.toast_device_deleted'));
-      const list = await listConnectedDevices().catch(() => []);
+      const [list, designatedId] = await Promise.all([
+        listConnectedDevices().catch(() => []),
+        getOwnerDeviceId().catch(() => null),
+      ]);
       setConnectedDevices(list);
+      setOwnerDeviceIdState(designatedId);
     } catch {
       triggerFeedback('error', t('common.error_occurred'));
     } finally {
       setIsDeletingDevice(false);
+    }
+  };
+
+  const handleConfirmSetOwnerDevice = async () => {
+    const target = pendingOwnerDevice;
+    setPendingOwnerDevice(null);
+    if (!target) return;
+    setIsUpdatingOwnerDevice(true);
+    try {
+      const savedId = await setOwnerDeviceId(target.deviceId);
+      setOwnerDeviceIdState(savedId);
+      triggerFeedback('success', t('cloud_sync.toast_owner_device_updated'));
+    } catch {
+      triggerFeedback('error', t('common.error_occurred'));
+    } finally {
+      setIsUpdatingOwnerDevice(false);
     }
   };
 
@@ -689,17 +718,21 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
             {connectedDevices.length <= 1 ? (
               <p className="text-xs text-outline">{t('cloud_sync.connected_devices_empty')}</p>
             ) : null}
+            <p className="text-xs text-on-surface-variant">{t('cloud_sync.owner_device_hint')}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {connectedDevices.map((dev) => {
                 const isEditing = editingDeviceId === dev.deviceId;
+                const isOwnerPhone = ownerDeviceId === dev.deviceId;
                 return (
                   <div
                     key={dev.deviceId}
                     className={`p-3 rounded-xl border flex flex-col gap-2 min-w-0 ${
-                      dev.isCurrentDevice
-                        ? 'bg-primary/5 border-primary/40'
-                        : 'bg-surface-container-low border-outline-variant/40'
+                      isOwnerPhone
+                        ? 'bg-primary/10 border-primary'
+                        : dev.isCurrentDevice
+                          ? 'bg-primary/5 border-primary/40'
+                          : 'bg-surface-container-low border-outline-variant/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2.5 min-w-0">
@@ -713,6 +746,11 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                             <span className="text-sm font-bold text-on-surface truncate">{dev.deviceName}</span>
+                            {isOwnerPhone && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white shrink-0">
+                                {t('cloud_sync.owner_device_badge')}
+                              </span>
+                            )}
                             {dev.isCurrentDevice && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-on-primary shrink-0">
                                 {t('cloud_sync.this_device_badge')}
@@ -733,6 +771,19 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
 
                       {!isEditing && (
                         <div className="flex items-center gap-1.5 shrink-0">
+                          {!isOwnerPhone && (
+                            <button
+                              type="button"
+                              disabled={isUpdatingOwnerDevice}
+                              onClick={() => setPendingOwnerDevice(dev)}
+                              aria-label={t('cloud_sync.btn_set_owner_device')}
+                              title={t('cloud_sync.btn_set_owner_device')}
+                              className="h-10 px-2.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors disabled:opacity-50"
+                            >
+                              <Icon name="verified_user" className="text-[16px]" />
+                              <span className="hidden sm:inline">{t('cloud_sync.owner_device_badge')}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleStartRename(dev)}
@@ -1124,6 +1175,11 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
         isOpen={Boolean(pendingDeleteDevice)}
         onSuccess={() => void handleConfirmDeleteDevice()}
         onClose={() => setPendingDeleteDevice(null)}
+      />
+      <OwnerPinGate
+        isOpen={Boolean(pendingOwnerDevice)}
+        onSuccess={() => void handleConfirmSetOwnerDevice()}
+        onClose={() => setPendingOwnerDevice(null)}
       />
     </div>
   );

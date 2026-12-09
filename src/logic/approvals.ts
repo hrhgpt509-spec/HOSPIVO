@@ -762,15 +762,12 @@ export function getAutoChangeDelayMs(timing: ApprovalPinAutoChangeTiming): numbe
   }
 }
 
-export function shouldAutoRotateApprovalPin(
+export function matchesAutoRotateScope(
   config: ApprovalPinAutoChangeConfig,
   context: { isStaff: boolean; actionCategory: ApprovalActionCategory }
 ): boolean {
   if (!config.enabled) return false;
   if (config.scope === 'manual_only') return false;
-  if (config.timing === 'prompt_owner') return false;
-  if (config.pinRule === 'require_owner_pin') return false;
-
   if (config.scope === 'after_every_use') return true;
   if (config.scope === 'after_staff_discount') {
     return context.isStaff && context.actionCategory === 'discount_above_limit';
@@ -781,15 +778,65 @@ export function shouldAutoRotateApprovalPin(
   return false;
 }
 
+export function shouldAutoRotateApprovalPin(
+  config: ApprovalPinAutoChangeConfig,
+  context: { isStaff: boolean; actionCategory: ApprovalActionCategory }
+): boolean {
+  if (!matchesAutoRotateScope(config, context)) return false;
+  if (config.timing === 'prompt_owner') return false;
+  if (config.pinRule === 'require_owner_pin') return false;
+  return true;
+}
+
 export async function executeAutoRotateApprovalPinIfConfigured(context: {
   isStaff: boolean;
   actionCategory: ApprovalActionCategory;
   operatorName?: string;
   billNo?: string;
-}): Promise<{ rotated: boolean; newPin?: string; notifiedPhone?: boolean }> {
+}): Promise<{ rotated: boolean; promptedOwner?: boolean; newPin?: string; notifiedPhone?: boolean }> {
   const config = await getApprovalPinAutoChangeConfig();
-  if (!shouldAutoRotateApprovalPin(config, context)) {
+  if (!matchesAutoRotateScope(config, context)) {
     return { rotated: false };
+  }
+
+  // If policy requires prompting Owner or Owner PIN confirmation instead of silent auto-rotation,
+  // record a prompt alert (for non-discount actions that wouldn't already have one) and notify Owner Phone.
+  if (config.timing === 'prompt_owner' || config.pinRule === 'require_owner_pin') {
+    const existing = (await getSetting<PermissionPinSecurityAlert[]>(PERMISSION_PIN_ALERTS_KEY)) || [];
+    const promptAlert: PermissionPinSecurityAlert = {
+      id: `pin-alert-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      operatorName: context.operatorName || 'Staff',
+      billId: 0,
+      billNo: context.billNo || context.actionCategory,
+      totalPaise: 0,
+      discountPaise: 0,
+      discountPercent: 0,
+      createdAt: new Date().toISOString(),
+      dismissed: false,
+    };
+    const nextList = [promptAlert, ...existing].slice(0, 20);
+    await setSetting(PERMISSION_PIN_ALERTS_KEY, nextList);
+    try {
+      const { enqueueSyncItem, emitSyncApplied } = await import('./cloudSync');
+      await enqueueSyncItem('settings', PERMISSION_PIN_ALERTS_KEY, {
+        key: PERMISSION_PIN_ALERTS_KEY,
+        value: nextList,
+      });
+      emitSyncApplied(['settings']);
+    } catch {
+      // Non-fatal
+    }
+    try {
+      const { notifyPermissionPinUsed } = await import('./notifications');
+      await notifyPermissionPinUsed({
+        operatorName: promptAlert.operatorName,
+        billNo: promptAlert.billNo,
+        discountPercent: promptAlert.discountPercent,
+      });
+    } catch {
+      // Non-fatal
+    }
+    return { rotated: false, promptedOwner: true };
   }
 
   const newPin = await generateUniqueRandomApprovalPin();
@@ -845,12 +892,12 @@ export async function scheduleAutoRotateApprovalPinIfConfigured(context: {
   billNo?: string;
 }): Promise<{ scheduled: boolean; rotatedImmediately?: boolean }> {
   const config = await getApprovalPinAutoChangeConfig();
-  if (!shouldAutoRotateApprovalPin(config, context)) {
+  if (!matchesAutoRotateScope(config, context)) {
     return { scheduled: false };
   }
 
   const delayMs = getAutoChangeDelayMs(config.timing);
-  if (delayMs <= 0) {
+  if (delayMs <= 0 || config.timing === 'prompt_owner' || config.pinRule === 'require_owner_pin') {
     const res = await executeAutoRotateApprovalPinIfConfigured(context);
     return { scheduled: true, rotatedImmediately: res.rotated };
   }

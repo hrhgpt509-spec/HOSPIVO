@@ -495,3 +495,8 @@ Cloud Sync & Outbox Reliability Hardening (Idempotent Event IDs, 50-item Chunkin
 ## 2026-12-09 (Part 2): Cross-Device Auto-Change Notification & Rule Alias Tests
 - Added `approval_pin_auto_change_config` and `approval_pin_auto_rotated_notice` to `SHARED_SETTING_KEYS` in `cloudSync.ts` so the Owner's phone dispatches `notifyApprovalPinAutoChanged` on pull as well as locally.
 - Added rule alias handling in `getRemoteApprovalReasonKeys` (`delete_finished_bill`, `price_override`, `stock_adjustment`) and expanded tests in `foundation.test.ts` and `ApprovalDialog.test.tsx`; verified with `npm test -- --run` and `npm run build`.
+
+## 2026-12-09 (Part 3): Owner Device Selection, Persistent Security Policy & Owner PIN Input Fix
+- Fixed `useLimitWarning` object stability in `src/logic/format.ts` and removed unstable hook-object dependencies from the reset `useEffect` in `ChangePermissionPinModal.tsx` so typing digits in the Owner PIN input never clears or drops keys.
+- Added PIN-protected designated **Owner Phone** (`owner_device_id`) selection in Connected Devices (`OwnerCloudSync.tsx`, `cloudSync.ts`, `i18n/*`) and routed Android local notifications (`notifyApprovalPinAutoChanged`, `notifyPermissionPinUsed`, `notifyPendingApprovalRequest`) to the designated Owner Device even when outside Owner Area.
+- Wired immediate persistence on every toggle/option in `OwnerSettings.tsx`'s Auto-Change Approval PIN panel and ensured `prompt_owner` / `require_owner_pin` policies create & dispatch Owner alerts; verified with `npm test -- --run` and `npm run build`.

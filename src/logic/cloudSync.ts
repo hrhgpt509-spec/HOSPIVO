@@ -7,7 +7,6 @@ import {
   notifyPermissionPinUsed,
   notifyApprovalPinAutoChanged,
 } from './notifications';
-import { isOwnerSessionActive } from './roles';
 import {
   db,
   resetDatabase,
@@ -1151,6 +1150,8 @@ export async function applyRemoteEvent(event: any): Promise<void> {
         'approval_pin_auto_change_config',
         'approval_pin_auto_rotated_notice',
         'permission_pin_security_alerts',
+        'owner_device_id',
+        'notifications_config',
         'pinLength',
         'fullscreenOnLogin',
         'language',
@@ -1158,7 +1159,7 @@ export async function applyRemoteEvent(event: any): Promise<void> {
       const key = String(payload.key || event.entity_id || '');
       if (SHARED_SETTING_KEYS.has(key) && payload.value !== undefined) {
         await db.settings.put({ key, value: payload.value });
-        if (key === 'permission_pin_security_alerts' && isOwnerSessionActive() && Array.isArray(payload.value)) {
+        if (key === 'permission_pin_security_alerts' && Array.isArray(payload.value)) {
           const latestActive = payload.value.find((a: any) => a && !a.dismissed);
           if (latestActive) {
             void notifyPermissionPinUsed({
@@ -1168,7 +1169,7 @@ export async function applyRemoteEvent(event: any): Promise<void> {
             }).catch(() => {});
           }
         }
-        if (key === 'approval_pin_auto_rotated_notice' && isOwnerSessionActive() && payload.value && typeof payload.value === 'object') {
+        if (key === 'approval_pin_auto_rotated_notice' && payload.value && typeof payload.value === 'object') {
           const v = payload.value as { operatorName?: string; actionCategory?: string; billNo?: string };
           void notifyApprovalPinAutoChanged({
             operatorName: v.operatorName,
@@ -3664,6 +3665,16 @@ export async function deleteConnectedDevice(targetDeviceId: string): Promise<Con
     }
   }
 
+  // Clear owner_device_id if the deleted device was the designated Owner Phone
+  try {
+    const ownerDevItem = await db.settings.get('owner_device_id');
+    if (ownerDevItem?.value === targetDeviceId) {
+      await setOwnerDeviceId(null);
+    }
+  } catch {
+    // Non-fatal
+  }
+
   // 4. If deleting THIS device, wipe local data & sign out immediately
   if (targetDeviceId === resolvedCurrentId) {
     await wipeDeviceOnRemoteRevocation();
@@ -3672,6 +3683,44 @@ export async function deleteConnectedDevice(targetDeviceId: string): Promise<Con
 
   emitSyncApplied(['device']);
   return listConnectedDevices();
+}
+
+export const OWNER_DEVICE_SETTING_KEY = 'owner_device_id';
+
+/**
+ * Returns the deviceId of the designated Owner Phone, or null if not set.
+ */
+export async function getOwnerDeviceId(): Promise<string | null> {
+  try {
+    const item = await db.settings.get(OWNER_DEVICE_SETTING_KEY);
+    if (typeof item?.value === 'string' && item.value.trim().length > 0) {
+      return item.value.trim();
+    }
+  } catch {
+    // Non-fatal
+  }
+  return null;
+}
+
+/**
+ * Sets or clears the designated Owner Phone deviceId in local Dexie settings,
+ * queues it for cloud sync, and records an audit entry.
+ */
+export async function setOwnerDeviceId(deviceId: string | null): Promise<string | null> {
+  const normalized = typeof deviceId === 'string' && deviceId.trim().length > 0 ? deviceId.trim() : null;
+  await db.settings.put({ key: OWNER_DEVICE_SETTING_KEY, value: normalized });
+  await addAudit(
+    'owner',
+    'owner_device_updated',
+    OWNER_DEVICE_SETTING_KEY,
+    normalized ? `Designated Owner Phone set to ${normalized}` : 'Designated Owner Phone cleared'
+  ).catch(() => {});
+  await enqueueSyncItem('settings', OWNER_DEVICE_SETTING_KEY, {
+    key: OWNER_DEVICE_SETTING_KEY,
+    value: normalized,
+  }).catch(() => {});
+  emitSyncApplied(['settings']);
+  return normalized;
 }
 
 

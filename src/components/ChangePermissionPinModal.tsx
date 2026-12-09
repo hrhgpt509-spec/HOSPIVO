@@ -53,7 +53,9 @@ export const ChangePermissionPinModal: React.FC<ChangePermissionPinModalProps> =
     getPinLengthSetting()
       .then((len) => setPinLength(len))
       .catch(() => setPinLength(4));
-  }, [isOpen, mode, ownerPinLimit, customPinLimit]);
+    // Intentionally depend only on [isOpen, mode] so keystrokes never reset typed digits
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, mode]);
 
   if (!isOpen) return null;
 
@@ -227,7 +229,7 @@ export const ChangePermissionPinModal: React.FC<ChangePermissionPinModalProps> =
               type="password"
               inputMode="numeric"
               pattern="[0-9]*"
-              autoComplete="one-time-code"
+              autoComplete="off"
               autoFocus
               value={ownerPin}
               onChange={(e) => handleOwnerPinChange(e.target.value)}
@@ -248,7 +250,7 @@ export const ChangePermissionPinModal: React.FC<ChangePermissionPinModalProps> =
                 type="password"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                autoComplete="one-time-code"
+                autoComplete="off"
                 value={customNewPin}
                 onChange={(e) => handleCustomPinChange(e.target.value)}
                 placeholder={'•'.repeat(pinLength)}

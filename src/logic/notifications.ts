@@ -84,6 +84,16 @@ export async function saveNotificationsConfig(
   config: NotificationsConfig
 ): Promise<NotificationsConfig> {
   await db.settings.put({ key: NOTIFICATIONS_CONFIG_KEY, value: config });
+  try {
+    const { enqueueSyncItem, emitSyncApplied } = await import('./cloudSync');
+    await enqueueSyncItem('settings', NOTIFICATIONS_CONFIG_KEY, {
+      key: NOTIFICATIONS_CONFIG_KEY,
+      value: config,
+    });
+    emitSyncApplied(['settings']);
+  } catch {
+    // Non-fatal in isolated tests
+  }
   await scheduleLocalNotificationsFromConfig(config).catch(() => {});
   return config;
 }
@@ -253,9 +263,53 @@ export function initNotificationDeepLinks(): () => void {
   };
 }
 
+export const OWNER_DEVICE_ID_KEY = 'owner_device_id';
+
+/**
+ * Checks whether the current device is the designated Owner Phone (if configured)
+ * or falls back to the active Owner session when no Owner Phone is explicitly set.
+ */
+export async function shouldDispatchOwnerPhoneNotification(): Promise<{
+  allowed: boolean;
+  targetDeviceId: string | null;
+}> {
+  try {
+    const [ownerDevItem, cloudCfgItem] = await Promise.all([
+      db.settings.get(OWNER_DEVICE_ID_KEY),
+      db.settings.get('cloud_sync_config'),
+    ]);
+    const ownerDeviceId =
+      typeof ownerDevItem?.value === 'string' && ownerDevItem.value.trim()
+        ? ownerDevItem.value.trim()
+        : null;
+    const currentDeviceId =
+      cloudCfgItem?.value && typeof (cloudCfgItem.value as { deviceId?: unknown }).deviceId === 'string'
+        ? ((cloudCfgItem.value as { deviceId: string }).deviceId || '').trim()
+        : null;
+
+    if (ownerDeviceId) {
+      return {
+        allowed: Boolean(currentDeviceId && currentDeviceId === ownerDeviceId),
+        targetDeviceId: ownerDeviceId,
+      };
+    }
+
+    return {
+      allowed: isOwnerSessionActive(),
+      targetDeviceId: null,
+    };
+  } catch {
+    return {
+      allowed: isOwnerSessionActive(),
+      targetDeviceId: null,
+    };
+  }
+}
+
 /**
  * Fires an immediate local Android notification when a counter staff member
- * submits a new Remote Approval request (respecting master toggle & quiet hours).
+ * submits a new Remote Approval request (respecting master toggle, quiet hours,
+ * and designated Owner Phone routing).
  */
 export async function notifyPendingApprovalRequest(
   summary: string,
@@ -263,6 +317,14 @@ export async function notifyPendingApprovalRequest(
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
+    const route = await shouldDispatchOwnerPhoneNotification();
+    // If an Owner Phone is explicitly set, deliver only to that phone.
+    // Otherwise allow notification when not on a restricted cashier/runner session.
+    const ownerDevItem = await db.settings.get(OWNER_DEVICE_ID_KEY);
+    const hasDesignatedOwnerDevice =
+      typeof ownerDevItem?.value === 'string' && ownerDevItem.value.trim().length > 0;
+    if (hasDesignatedOwnerDevice && !route.allowed) return;
+
     const config = await getNotificationsConfig();
     if (!config.masterEnabled || isQuietHoursActive(config)) return;
     const perm = await LocalNotifications.checkPermissions();
@@ -275,7 +337,10 @@ export async function notifyPendingApprovalRequest(
           title: `Approval Needed (${requestedBy || 'Staff'})`,
           body: summary,
           schedule: { at: new Date(Date.now() + 250) },
-          extra: { targetScreen: 'owner_approvals' },
+          extra: {
+            targetScreen: 'owner_approvals',
+            ...(route.targetDeviceId ? { targetDeviceId: route.targetDeviceId } : {}),
+          },
         },
       ],
     });
@@ -285,16 +350,16 @@ export async function notifyPendingApprovalRequest(
 }
 
 /**
- * Fires an immediate Android local security notification ONLY when the active
- * session is logged in as the Owner account, informing them that a staff operator
- * used the Approval PIN for an excess discount.
+ * Fires an immediate Android local security notification to the Owner's phone
+ * when a staff operator uses the Approval PIN for an excess discount.
  */
 export async function notifyPermissionPinUsed(params: {
   operatorName: string;
   billNo: string;
   discountPercent: number;
 }): Promise<void> {
-  if (!isOwnerSessionActive()) return;
+  const route = await shouldDispatchOwnerPhoneNotification();
+  if (!route.allowed) return;
   if (!Capacitor.isNativePlatform()) return;
   try {
     const config = await getNotificationsConfig();
@@ -309,7 +374,10 @@ export async function notifyPermissionPinUsed(params: {
           title: 'Security Alert: Approval PIN Used',
           body: `${params.operatorName} gave ${params.discountPercent}% discount on ${params.billNo}. Tap to rotate Approval PIN.`,
           schedule: { at: new Date(Date.now() + 250) },
-          extra: { targetScreen: 'owner_pin_rotate' },
+          extra: {
+            targetScreen: 'owner_pin_rotate',
+            ...(route.targetDeviceId ? { targetDeviceId: route.targetDeviceId } : {}),
+          },
         },
       ],
     });
@@ -327,7 +395,8 @@ export async function notifyApprovalPinAutoChanged(params: {
   actionCategory?: string;
   billNo?: string;
 }): Promise<boolean> {
-  if (!isOwnerSessionActive()) return false;
+  const route = await shouldDispatchOwnerPhoneNotification();
+  if (!route.allowed) return false;
   if (!Capacitor.isNativePlatform()) return false;
   try {
     const config = await getNotificationsConfig();
@@ -346,9 +415,12 @@ export async function notifyApprovalPinAutoChanged(params: {
         {
           id: Math.floor(Date.now() % 100000) + 9600,
           title: 'Approval PIN Auto-Updated',
-          body: `Your Approval PIN was automatically changed${contextPart}. Tap to view the new PIN in Owner Area.`,
+          body: `Your Approval PIN was automatically changed${contextPart}. Tap to view or update in Owner Area.`,
           schedule: { at: new Date(Date.now() + 250) },
-          extra: { targetScreen: 'owner' },
+          extra: {
+            targetScreen: 'owner',
+            ...(route.targetDeviceId ? { targetDeviceId: route.targetDeviceId } : {}),
+          },
         },
       ],
     });

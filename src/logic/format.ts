@@ -171,7 +171,7 @@ export function useLimitWarning(autoHideMs = 3500): {
     }
   }, [autoHideMs]);
 
-  return { exceeded, trigger, clear };
+  return React.useMemo(() => ({ exceeded, trigger, clear }), [exceeded, trigger, clear]);
 }
 
 /**
