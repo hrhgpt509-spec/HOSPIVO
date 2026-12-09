@@ -1095,7 +1095,7 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[56px] py-2.5 px-3.5 sm:px-6 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-2xl flex items-center justify-center gap-2 sm:gap-3 transition-colors cursor-pointer border border-outline-variant/40 min-w-0"
+          className="hidden lg:flex min-h-[56px] py-2.5 px-3.5 sm:px-6 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-2xl items-center justify-center gap-2 sm:gap-3 transition-colors cursor-pointer border border-outline-variant/40 min-w-0"
         >
           <Icon name="arrow_back" className="text-[20px] sm:text-[22px] shrink-0" />
           <div className="flex flex-col text-left min-w-0">

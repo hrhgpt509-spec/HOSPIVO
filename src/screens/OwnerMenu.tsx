@@ -105,7 +105,7 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
   };
 
   return (
-    <div className="w-full min-h-dvh bg-canvas text-on-surface flex flex-col justify-between overflow-x-clip antialiased select-none transition-colors">
+    <div className="w-full min-h-dvh bg-canvas text-on-surface flex flex-col justify-between overflow-x-clip overflow-y-auto antialiased select-none transition-colors">
       {/* Compact Mobile Header */}
       <MobileTopBar
         title={t('owner_menu.page_title')}
@@ -220,7 +220,7 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
       </header>
 
       {/* 2. Main Area (Matching 32b layout) */}
-      <main className="w-full pt-3 lg:pt-16 flex-1 flex flex-col justify-between overflow-x-clip overflow-y-auto">
+      <main className="w-full pt-3 lg:pt-16 pb-[max(2rem,env(safe-area-inset-bottom))] flex-1 flex flex-col justify-between overflow-x-clip overflow-y-auto">
         <div className="flex flex-col w-full max-w-[1440px] mx-auto lg:min-h-[calc(100dvh-4rem)] justify-between px-3 sm:px-6 md:px-12 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:py-6 box-border select-none relative gap-3">
 
           {/* Subtle Ambient Glow (desktop only to prevent horizontal overflow) */}

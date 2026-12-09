@@ -31,4 +31,16 @@ describe('ApprovalDialog situation-specific remote approval reasons', () => {
     // Every category has its own distinct default reason
     expect(firstDefaults.size).toBe(categories.length);
   });
+
+  it('supports rule alias keys delete_finished_bill, price_override, and stock_adjustment', () => {
+    expect(getRemoteApprovalReasonKeys('delete_finished_bill')).toEqual(
+      getRemoteApprovalReasonKeys('delete_or_correct_bill')
+    );
+    expect(getRemoteApprovalReasonKeys('price_override')).toEqual(
+      getRemoteApprovalReasonKeys('price_change')
+    );
+    expect(getRemoteApprovalReasonKeys('stock_adjustment')).toEqual(
+      getRemoteApprovalReasonKeys('stock_correction')
+    );
+  });
 });

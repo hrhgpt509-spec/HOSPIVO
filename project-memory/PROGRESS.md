@@ -491,3 +491,7 @@ Cloud Sync & Outbox Reliability Hardening (Idempotent Event IDs, 50-item Chunkin
 - Added configurable Approval PIN Auto-Change settings (`enabled`, `scope`, `timing`, `pinRule`) in `approvals.ts` and `OwnerSettings.tsx` with Android phone notification (`notifyApprovalPinAutoChanged`) when rotated.
 - Replaced hardcoded `'Grahak ne mana kiya'` in `ApprovalDialog.tsx` with situation-specific default reasons and quick-pick chips across all 5 approval categories in `en.ts`, `hi.ts`, and `hinglish.ts`.
 - Removed the duplicate Back button from `OwnerCloudSync.tsx` desktop header and added unit tests in `foundation.test.ts` and `ApprovalDialog.test.tsx`; verified with `npm test -- --run` and `npm run build`.
+
+## 2026-12-09 (Part 2): Cross-Device Auto-Change Notification & Rule Alias Tests
+- Added `approval_pin_auto_change_config` and `approval_pin_auto_rotated_notice` to `SHARED_SETTING_KEYS` in `cloudSync.ts` so the Owner's phone dispatches `notifyApprovalPinAutoChanged` on pull as well as locally.
+- Added rule alias handling in `getRemoteApprovalReasonKeys` (`delete_finished_bill`, `price_override`, `stock_adjustment`) and expanded tests in `foundation.test.ts` and `ApprovalDialog.test.tsx`; verified with `npm test -- --run` and `npm run build`.

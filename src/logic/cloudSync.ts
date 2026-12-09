@@ -2,7 +2,11 @@ import Dexie from 'dexie';
 import { Capacitor } from '@capacitor/core';
 import { scheduleAutoBackupAfterChange } from './autoBackup';
 import { deleteAllLocalBackupFiles } from './backup';
-import { notifyPendingApprovalRequest, notifyPermissionPinUsed } from './notifications';
+import {
+  notifyPendingApprovalRequest,
+  notifyPermissionPinUsed,
+  notifyApprovalPinAutoChanged,
+} from './notifications';
 import { isOwnerSessionActive } from './roles';
 import {
   db,
@@ -1144,6 +1148,8 @@ export async function applyRemoteEvent(event: any): Promise<void> {
         'auto_lock_minutes',
         'approval_rules',
         'approval_pin',
+        'approval_pin_auto_change_config',
+        'approval_pin_auto_rotated_notice',
         'permission_pin_security_alerts',
         'pinLength',
         'fullscreenOnLogin',
@@ -1161,6 +1167,14 @@ export async function applyRemoteEvent(event: any): Promise<void> {
               discountPercent: Number(latestActive.discountPercent || 0),
             }).catch(() => {});
           }
+        }
+        if (key === 'approval_pin_auto_rotated_notice' && isOwnerSessionActive() && payload.value && typeof payload.value === 'object') {
+          const v = payload.value as { operatorName?: string; actionCategory?: string; billNo?: string };
+          void notifyApprovalPinAutoChanged({
+            operatorName: v.operatorName,
+            actionCategory: v.actionCategory,
+            billNo: v.billNo,
+          }).catch(() => {});
         }
       }
       break;

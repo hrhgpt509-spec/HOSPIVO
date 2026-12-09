@@ -34,15 +34,17 @@ export interface ApprovalDialogProps {
   onClose: () => void;
 }
 
-export function getRemoteApprovalReasonKeys(actionCategory: ApprovalActionCategory): string[] {
+export function getRemoteApprovalReasonKeys(actionCategory: ApprovalActionCategory | string): string[] {
   switch (actionCategory) {
     case 'delete_or_correct_bill':
+    case 'delete_finished_bill':
       return [
         'remote_approval.reason_delete_bill_1',
         'remote_approval.reason_delete_bill_2',
         'remote_approval.reason_delete_bill_3',
       ];
     case 'price_change':
+    case 'price_override':
       return [
         'remote_approval.reason_price_change_1',
         'remote_approval.reason_price_change_2',
@@ -55,6 +57,7 @@ export function getRemoteApprovalReasonKeys(actionCategory: ApprovalActionCatego
         'remote_approval.reason_discount_3',
       ];
     case 'stock_correction':
+    case 'stock_adjustment':
       return [
         'remote_approval.reason_stock_1',
         'remote_approval.reason_stock_2',

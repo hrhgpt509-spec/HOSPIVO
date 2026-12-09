@@ -805,6 +805,24 @@ export async function executeAutoRotateApprovalPinIfConfigured(context: {
     `Approval PIN automatically rotated (${config.scope}, ${config.timing})`
   );
 
+  const noticePayload = {
+    id: `auto-rot-${Date.now()}`,
+    operatorName: context.operatorName || 'Staff',
+    actionCategory: context.actionCategory,
+    billNo: context.billNo || '',
+    updatedAt: new Date().toISOString(),
+  };
+  await setSetting('approval_pin_auto_rotated_notice', noticePayload);
+  try {
+    const { enqueueSyncItem } = await import('./cloudSync');
+    await enqueueSyncItem('settings', 'approval_pin_auto_rotated_notice', {
+      key: 'approval_pin_auto_rotated_notice',
+      value: noticePayload,
+    });
+  } catch {
+    // Non-fatal in isolated tests
+  }
+
   let notifiedPhone = false;
   try {
     const { notifyApprovalPinAutoChanged } = await import('./notifications');

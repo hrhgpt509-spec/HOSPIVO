@@ -556,7 +556,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
       <MobileTopBar
         title={t('owner_settings.page_title')}
         subtitle={shopName || undefined}
-        onBack={currentView !== 'main' ? () => setCurrentView('main') : onBack}
+        onBack={currentView === 'main' ? onBack : undefined}
         onHome={onReturnHome}
         backIcon="arrow_back"
         theme={theme}

@@ -522,6 +522,25 @@ describe('Permission PIN security notification & rotation validation', () => {
     expect(rotated.newPin).not.toBe('1111');
     expect(rotated.newPin).not.toBe('2222');
     expect((await verifyApprovalPin(rotated.newPin!)).ok).toBe(true);
+
+    // Timing & PIN rule checks: prompt_owner or require_owner_pin blocks background auto-rotation
+    const { getAutoChangeDelayMs } = await import('./approvals');
+    expect(getAutoChangeDelayMs('immediate')).toBe(0);
+    expect(getAutoChangeDelayMs('delay_5s')).toBe(5000);
+    expect(getAutoChangeDelayMs('delay_30s')).toBe(30000);
+    expect(getAutoChangeDelayMs('delay_1m')).toBe(60000);
+    expect(
+      shouldAutoRotateApprovalPin(
+        { enabled: true, scope: 'after_every_use', timing: 'prompt_owner', pinRule: 'auto_generate_unique' },
+        { isStaff: true, actionCategory: 'price_change' }
+      )
+    ).toBe(false);
+    expect(
+      shouldAutoRotateApprovalPin(
+        { enabled: true, scope: 'after_every_use', timing: 'immediate', pinRule: 'require_owner_pin' },
+        { isStaff: true, actionCategory: 'price_change' }
+      )
+    ).toBe(false);
   });
 });
 
