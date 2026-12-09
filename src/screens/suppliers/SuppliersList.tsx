@@ -171,12 +171,15 @@ export const SuppliersList: React.FC<SuppliersListProps> = ({
                 <button
                   type="button"
                   onClick={onReturnHome}
-                  className="px-space-md py-space-xs transition-all flex flex-col items-center leading-tight text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container"
+                  className="px-space-md py-space-xs transition-all flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer rounded-lg hover:bg-surface-container border border-outline-variant/40"
                 >
-                  <span className="font-title-hinglish text-title-hinglish">{returnHomeBtn.main}</span>
-                  {returnHomeBtn.sub && (
-                    <span className="font-label-sub-english text-label-sub-english">{returnHomeBtn.sub}</span>
-                  )}
+                  <Icon name="home" className="text-[20px] text-primary" />
+                  <div className="flex flex-col items-start leading-tight">
+                    <span className="font-title-hinglish text-title-hinglish">{returnHomeBtn.main}</span>
+                    {returnHomeBtn.sub && (
+                      <span className="font-label-sub-english text-label-sub-english">{returnHomeBtn.sub}</span>
+                    )}
+                  </div>
                 </button>
               </>
             ) : (

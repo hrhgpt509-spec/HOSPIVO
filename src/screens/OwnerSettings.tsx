@@ -151,7 +151,6 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
     loadSettings();
   }, [loadSettings]);
 
-  useBackHandler(currentView === 'approval_rules', () => setCurrentView('main'));
   useBackHandler(isShopModalOpen, () => setIsShopModalOpen(false));
   useBackHandler(isDiscountModalOpen, () => setIsDiscountModalOpen(false));
   useBackHandler(isAutoLockModalOpen, () => setIsAutoLockModalOpen(false));
@@ -217,6 +216,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
           loadSettings();
           setCurrentView('main');
         }}
+        onReturnHome={onReturnHome}
       />
     );
   }
@@ -556,23 +556,38 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
           </div>
 
           <div className="flex items-center gap-3 md:gap-4">
-            <button
-              type="button"
-              onClick={currentView !== 'main' ? () => setCurrentView('main') : onBack}
-              className="h-11 px-4 rounded-xl bg-primary text-on-primary font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:bg-primary-container transition-all"
-            >
-              <Icon name="arrow_back" className="text-[20px]" />
-              <span>{btnBack.main}</span>
-            </button>
-            {onReturnHome && (
-              <button
-                type="button"
-                onClick={onReturnHome}
-                className="h-11 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
-              >
-                <Icon name="home" className="text-[20px]" />
-                <span>{t('common.btn_home.main')}</span>
-              </button>
+            {currentView === 'main' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="h-11 px-4 rounded-xl bg-primary text-on-primary font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:bg-primary-container transition-all"
+                >
+                  <Icon name="arrow_back" className="text-[20px]" />
+                  <span>{btnBack.main}</span>
+                </button>
+                {onReturnHome && (
+                  <button
+                    type="button"
+                    onClick={onReturnHome}
+                    className="h-11 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+                  >
+                    <Icon name="home" className="text-[20px]" />
+                    <span>{t('common.btn_home.main')}</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              onReturnHome && (
+                <button
+                  type="button"
+                  onClick={onReturnHome}
+                  className="h-11 px-4 rounded-xl bg-primary text-on-primary font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:bg-primary-container transition-all"
+                >
+                  <Icon name="home" className="text-[20px]" />
+                  <span>{t('common.btn_home.main')}</span>
+                </button>
+              )
             )}
             <FullscreenButton />
             <button
@@ -830,12 +845,7 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 max-w-[38%] sm:max-w-none">
-                  <span className="text-xs sm:text-sm text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg font-medium truncate max-w-full">
-                    {t('owner_settings.rule_option_local')}
-                  </span>
-                  <Icon name="chevron_right" className="text-outline text-[20px] sm:text-[24px] shrink-0" />
-                </div>
+                <Icon name="chevron_right" className="text-outline text-[20px] sm:text-[24px] shrink-0" />
               </div>
 
               <div className="h-[1px] w-full bg-surface-container-high" />

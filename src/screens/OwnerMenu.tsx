@@ -72,7 +72,7 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
     const loadCount = () => {
       getPendingApprovalRequests()
         .then((list) => setPendingApprovalsCount(list.length))
-        .catch(() => {});
+        .catch(() => { });
     };
     loadCount();
     const unsub = subscribeToSyncUpdates(loadCount, ['approval_request']);
@@ -220,9 +220,9 @@ export const OwnerMenu: React.FC<OwnerMenuProps> = ({
       </header>
 
       {/* 2. Main Area (Matching 32b layout) */}
-      <main className="w-full pt-3 lg:pt-16 flex-1 flex flex-col justify-between overflow-x-clip">
-        <div className="flex flex-col w-full max-w-[1440px] mx-auto lg:min-h-[calc(100dvh-4rem)] lg:h-[calc(100vh-4rem)] lg:overflow-hidden justify-between px-3 sm:px-6 md:px-12 py-3 lg:py-6 box-border select-none relative gap-3">
-          
+      <main className="w-full pt-3 lg:pt-16 flex-1 flex flex-col justify-between overflow-x-clip overflow-y-auto">
+        <div className="flex flex-col w-full max-w-[1440px] mx-auto lg:min-h-[calc(100dvh-4rem)] justify-between px-3 sm:px-6 md:px-12 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:py-6 box-border select-none relative gap-3">
+
           {/* Subtle Ambient Glow (desktop only to prevent horizontal overflow) */}
           <div className="hidden lg:block absolute top-16 left-1/2 -translate-x-1/2 w-[900px] h-72 bg-gradient-to-b from-[#006B33]/5 via-[#72dc8e]/5 to-transparent rounded-full blur-3xl pointer-events-none -z-10" />
 
