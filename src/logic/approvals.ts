@@ -260,6 +260,7 @@ export async function setApprovalPin(
   const { hash, salt } = await hashPin(pin);
   await setSetting('approval_pin', { hash, salt });
   await setSetting('approval_pin_lock', { failedAttempts: 0, lockedUntil: null });
+  await setOwnerActiveApprovalPinInfo(pin, false);
 
   return { ok: true };
 }
@@ -540,6 +541,7 @@ export async function rotateApprovalPinWithValidation(
   const { hash, salt } = await hashPin(newPin);
   await setSetting('approval_pin', { hash, salt });
   await setSetting('approval_pin_lock', { failedAttempts: 0, lockedUntil: null });
+  await setOwnerActiveApprovalPinInfo(newPin, false);
   await dismissPermissionPinSecurityAlert();
   await recordAudit(
     'owner',
@@ -549,11 +551,12 @@ export async function rotateApprovalPinWithValidation(
   );
 
   try {
-    const { enqueueSyncItem } = await import('./cloudSync');
+    const { enqueueSyncItem, emitSyncApplied } = await import('./cloudSync');
     await enqueueSyncItem('settings', 'approval_pin', {
       key: 'approval_pin',
       value: { hash, salt },
     });
+    emitSyncApplied(['settings']);
   } catch {
     // Non-fatal
   }
@@ -788,6 +791,66 @@ export function shouldAutoRotateApprovalPin(
   return true;
 }
 
+export const OWNER_ACTIVE_APPROVAL_PIN_KEY = 'owner_active_approval_pin_info';
+
+export interface OwnerActiveApprovalPinInfo {
+  pin: string;
+  autoChanged: boolean;
+  updatedAt: string;
+  operatorName?: string;
+  billNo?: string;
+}
+
+async function setOwnerActiveApprovalPinInfo(
+  pin: string,
+  autoChanged: boolean,
+  operatorName?: string,
+  billNo?: string
+): Promise<OwnerActiveApprovalPinInfo> {
+  const info: OwnerActiveApprovalPinInfo = {
+    pin,
+    autoChanged,
+    updatedAt: new Date().toISOString(),
+    ...(operatorName ? { operatorName } : {}),
+    ...(billNo ? { billNo } : {}),
+  };
+  await setSetting(OWNER_ACTIVE_APPROVAL_PIN_KEY, info);
+  try {
+    const { enqueueSyncItem, emitSyncApplied } = await import('./cloudSync');
+    await enqueueSyncItem('settings', OWNER_ACTIVE_APPROVAL_PIN_KEY, {
+      key: OWNER_ACTIVE_APPROVAL_PIN_KEY,
+      value: info,
+    });
+    emitSyncApplied(['settings']);
+  } catch {
+    // Non-fatal in isolated tests
+  }
+  return info;
+}
+
+/**
+ * Returns the active Approval PIN & rotation metadata strictly for Owner sessions.
+ * Returns null for non-Owner sessions.
+ */
+export async function getOwnerActiveApprovalPinInfo(
+  currentUser?: { role?: string } | null
+): Promise<OwnerActiveApprovalPinInfo | null> {
+  try {
+    const { isOwnerSessionActive } = await import('./roles');
+    if (!isOwnerSessionActive(currentUser)) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  const saved = await getSetting<OwnerActiveApprovalPinInfo>(OWNER_ACTIVE_APPROVAL_PIN_KEY);
+  if (!saved || typeof saved.pin !== 'string' || !saved.pin) {
+    return null;
+  }
+  return saved;
+}
+
 export async function executeAutoRotateApprovalPinIfConfigured(context: {
   isStaff: boolean;
   actionCategory: ApprovalActionCategory;
@@ -844,6 +907,8 @@ export async function executeAutoRotateApprovalPinIfConfigured(context: {
   if (!res.ok) {
     return { rotated: false };
   }
+
+  await setOwnerActiveApprovalPinInfo(newPin, true, context.operatorName, context.billNo);
 
   await recordAudit(
     context.operatorName || 'system',

@@ -264,6 +264,54 @@ export function initNotificationDeepLinks(): () => void {
 }
 
 export const OWNER_DEVICE_ID_KEY = 'owner_device_id';
+export const SECURITY_NOTIFICATION_CHANNEL_ID = 'hospivo_security';
+
+let nextSecurityNotifSeq = 1;
+
+/**
+ * Generates a positive signed 32-bit integer ID (`1 .. 2,147,483,647`) safe for Android LocalNotifications.
+ */
+export function generateValidNotificationId(baseOffset = 9600): number {
+  const secPart = Math.floor(Date.now() / 1000) % 100000;
+  nextSecurityNotifSeq = (nextSecurityNotifSeq % 900) + 1;
+  const candidate = (baseOffset * 1000 + secPart + nextSecurityNotifSeq) % 2147483000;
+  return Math.max(1, candidate);
+}
+
+/**
+ * Ensures high-importance Android notification channel exists for Android 8+ / 13+.
+ */
+export async function ensureSecurityNotificationChannel(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const fn = (LocalNotifications as unknown as { createChannel?: (opts: unknown) => Promise<void> }).createChannel;
+    if (typeof fn === 'function') {
+      await fn({
+        id: SECURITY_NOTIFICATION_CHANNEL_ID,
+        name: 'Hospivo Security Alerts',
+        description: 'Approval PIN updates and owner security approvals',
+        importance: 4,
+        visibility: 1,
+        vibration: true,
+      });
+    }
+  } catch {
+    // Non-fatal
+  }
+}
+
+async function ensureNativeNotificationPermissionGranted(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    let perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted' && typeof LocalNotifications.requestPermissions === 'function') {
+      perm = await LocalNotifications.requestPermissions();
+    }
+    return perm.display === 'granted';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Checks whether the current device is the designated Owner Phone (if configured)
@@ -318,8 +366,6 @@ export async function notifyPendingApprovalRequest(
   if (!Capacitor.isNativePlatform()) return;
   try {
     const route = await shouldDispatchOwnerPhoneNotification();
-    // If an Owner Phone is explicitly set, deliver only to that phone.
-    // Otherwise allow notification when not on a restricted cashier/runner session.
     const ownerDevItem = await db.settings.get(OWNER_DEVICE_ID_KEY);
     const hasDesignatedOwnerDevice =
       typeof ownerDevItem?.value === 'string' && ownerDevItem.value.trim().length > 0;
@@ -327,15 +373,16 @@ export async function notifyPendingApprovalRequest(
 
     const config = await getNotificationsConfig();
     if (!config.masterEnabled || isQuietHoursActive(config)) return;
-    const perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== 'granted') return;
+    if (!(await ensureNativeNotificationPermissionGranted())) return;
+    await ensureSecurityNotificationChannel();
 
     await LocalNotifications.schedule({
       notifications: [
         {
-          id: Math.floor(Date.now() % 100000) + 9000,
+          id: generateValidNotificationId(900),
           title: `Approval Needed (${requestedBy || 'Staff'})`,
           body: summary,
+          channelId: SECURITY_NOTIFICATION_CHANNEL_ID,
           schedule: { at: new Date(Date.now() + 250) },
           extra: {
             targetScreen: 'owner_approvals',
@@ -364,15 +411,16 @@ export async function notifyPermissionPinUsed(params: {
   try {
     const config = await getNotificationsConfig();
     if (!config.masterEnabled || isQuietHoursActive(config)) return;
-    const perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== 'granted') return;
+    if (!(await ensureNativeNotificationPermissionGranted())) return;
+    await ensureSecurityNotificationChannel();
 
     await LocalNotifications.schedule({
       notifications: [
         {
-          id: Math.floor(Date.now() % 100000) + 9500,
+          id: generateValidNotificationId(950),
           title: 'Security Alert: Approval PIN Used',
           body: `${params.operatorName} gave ${params.discountPercent}% discount on ${params.billNo}. Tap to rotate Approval PIN.`,
+          channelId: SECURITY_NOTIFICATION_CHANNEL_ID,
           schedule: { at: new Date(Date.now() + 250) },
           extra: {
             targetScreen: 'owner_pin_rotate',
@@ -401,8 +449,8 @@ export async function notifyApprovalPinAutoChanged(params: {
   try {
     const config = await getNotificationsConfig();
     if (!config.masterEnabled || isQuietHoursActive(config)) return false;
-    const perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== 'granted') return false;
+    if (!(await ensureNativeNotificationPermissionGranted())) return false;
+    await ensureSecurityNotificationChannel();
 
     const contextPart = params.billNo
       ? ` after ${params.operatorName || 'Staff'} used it on ${params.billNo}`
@@ -413,9 +461,10 @@ export async function notifyApprovalPinAutoChanged(params: {
     await LocalNotifications.schedule({
       notifications: [
         {
-          id: Math.floor(Date.now() % 100000) + 9600,
-          title: 'Approval PIN Auto-Updated',
-          body: `Your Approval PIN was automatically changed${contextPart}. Tap to view or update in Owner Area.`,
+          id: generateValidNotificationId(960),
+          title: 'Approval PIN Auto-Changed',
+          body: `Your Approval PIN was automatically changed${contextPart}. View the new Approval PIN in Owner Area.`,
+          channelId: SECURITY_NOTIFICATION_CHANNEL_ID,
           schedule: { at: new Date(Date.now() + 250) },
           extra: {
             targetScreen: 'owner',

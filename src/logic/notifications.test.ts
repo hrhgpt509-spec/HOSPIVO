@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { scheduleMock, checkPermissionsMock } = vi.hoisted(() => ({
+const { scheduleMock, checkPermissionsMock, requestPermissionsMock, createChannelMock } = vi.hoisted(() => ({
   scheduleMock: vi.fn().mockResolvedValue({ notifications: [] }),
   checkPermissionsMock: vi.fn().mockResolvedValue({ display: 'granted' }),
+  requestPermissionsMock: vi.fn().mockResolvedValue({ display: 'granted' }),
+  createChannelMock: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -15,6 +17,8 @@ vi.mock('@capacitor/core', () => ({
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
     checkPermissions: checkPermissionsMock,
+    requestPermissions: requestPermissionsMock,
+    createChannel: createChannelMock,
     schedule: scheduleMock,
   },
 }));
@@ -22,6 +26,7 @@ vi.mock('@capacitor/local-notifications', () => ({
 import {
   notifyApprovalPinAutoChanged,
   OWNER_DEVICE_ID_KEY,
+  SECURITY_NOTIFICATION_CHANNEL_ID,
 } from './notifications';
 import { setActiveSessionRole } from './roles';
 import { db } from '../db';
@@ -30,7 +35,9 @@ import { getOwnerDeviceId, setOwnerDeviceId } from './cloudSync';
 describe('notifications.ts Approval PIN auto-change phone alert', () => {
   beforeEach(async () => {
     scheduleMock.mockClear();
-    checkPermissionsMock.mockClear();
+    checkPermissionsMock.mockReset().mockResolvedValue({ display: 'granted' });
+    requestPermissionsMock.mockReset().mockResolvedValue({ display: 'granted' });
+    createChannelMock.mockClear();
     setActiveSessionRole(null);
     await db.settings.delete(OWNER_DEVICE_ID_KEY).catch(() => {});
     await db.settings.delete('cloud_sync_config').catch(() => {});
@@ -55,10 +62,31 @@ describe('notifications.ts Approval PIN auto-change phone alert', () => {
     expect(ownerResult).toBe(true);
     expect(scheduleMock).toHaveBeenCalledTimes(1);
     const payload = scheduleMock.mock.calls[0][0];
-    expect(payload.notifications[0].title).toBe('Approval PIN Auto-Updated');
+    expect(payload.notifications[0].title).toBe('Approval PIN Auto-Changed');
+    expect(payload.notifications[0].channelId).toBe(SECURITY_NOTIFICATION_CHANNEL_ID);
+    expect(Number.isInteger(payload.notifications[0].id)).toBe(true);
+    expect(payload.notifications[0].id).toBeGreaterThan(0);
+    expect(payload.notifications[0].id).toBeLessThanOrEqual(2147483647);
+    expect(createChannelMock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: SECURITY_NOTIFICATION_CHANNEL_ID, importance: 4 })
+    );
     expect(payload.notifications[0].body).toContain('Raju');
     expect(payload.notifications[0].body).toContain('2026-27/0012');
     expect(payload.notifications[0].extra).toEqual({ targetScreen: 'owner' });
+
+    setActiveSessionRole(null);
+  });
+
+  it('requests notification permission when status is prompt before scheduling', async () => {
+    checkPermissionsMock.mockResolvedValueOnce({ display: 'prompt' });
+    requestPermissionsMock.mockResolvedValueOnce({ display: 'granted' });
+    setActiveSessionRole('owner');
+
+    const res = await notifyApprovalPinAutoChanged({ operatorName: 'Suresh', billNo: 'B-999' });
+    expect(res).toBe(true);
+    expect(requestPermissionsMock).toHaveBeenCalledTimes(1);
+    expect(scheduleMock).toHaveBeenCalledTimes(1);
+    expect(scheduleMock.mock.calls[0][0].notifications[0].id).toBeLessThanOrEqual(2147483647);
 
     setActiveSessionRole(null);
   });

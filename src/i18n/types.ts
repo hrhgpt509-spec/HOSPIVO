@@ -2007,6 +2007,11 @@ export interface TranslationSchema {
     generated_approval_pin_title: string;
     generated_approval_pin_sub: string;
     btn_copy_pin: string;
+    active_approval_pin_title: string;
+    active_approval_pin_recently_changed: string;
+    active_approval_pin_updated_at: string;
+    btn_show_pin: string;
+    btn_hide_pin: string;
     toast_pin_copied: string;
   };
 }

@@ -500,3 +500,8 @@ Cloud Sync & Outbox Reliability Hardening (Idempotent Event IDs, 50-item Chunkin
 - Fixed `useLimitWarning` object stability in `src/logic/format.ts` and removed unstable hook-object dependencies from the reset `useEffect` in `ChangePermissionPinModal.tsx` so typing digits in the Owner PIN input never clears or drops keys.
 - Added PIN-protected designated **Owner Phone** (`owner_device_id`) selection in Connected Devices (`OwnerCloudSync.tsx`, `cloudSync.ts`, `i18n/*`) and routed Android local notifications (`notifyApprovalPinAutoChanged`, `notifyPermissionPinUsed`, `notifyPendingApprovalRequest`) to the designated Owner Device even when outside Owner Area.
 - Wired immediate persistence on every toggle/option in `OwnerSettings.tsx`'s Auto-Change Approval PIN panel and ensured `prompt_owner` / `require_owner_pin` policies create & dispatch Owner alerts; verified with `npm test -- --run` and `npm run build`.
+
+## 2026-12-09 (Part 4): Owner Area Active Approval PIN Card & Android Security Notification Channel
+- Added `owner_active_approval_pin_info` persistence & sync (`getOwnerActiveApprovalPinInfo` strictly for Owner sessions) and rendered the **Active Approval PIN** card inside `PermissionPinAlertBanner.tsx` in Owner Area with **Recently Auto-Changed** badge + timestamp, **Show/Hide** toggle, and **Copy PIN** button.
+- Updated `src/logic/notifications.ts` to create the high-importance Android channel (`hospivo_security`, `importance: 4`), call `requestPermissions()` when not granted, and use `generateValidNotificationId` (positive 32-bit int <= 2,147,483,647) with title `Approval PIN Auto-Changed`.
+- Updated `foundation.test.ts` and `notifications.test.ts` and verified with `npm test -- --run` and `npm run build`.

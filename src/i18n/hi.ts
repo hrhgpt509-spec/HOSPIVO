@@ -1988,6 +1988,11 @@ export const hi: TranslationSchema = {
     generated_approval_pin_title: 'नया अप्रूवल PIN सक्रिय है',
     generated_approval_pin_sub: 'इस नए अप्रूवल PIN को सुरक्षित रखें। पुराना अप्रूवल PIN अब बंद हो गया है।',
     btn_copy_pin: 'PIN कॉपी करें',
+    active_approval_pin_title: 'सक्रिय इजाज़त PIN',
+    active_approval_pin_recently_changed: 'हाल ही में अपने आप बदला गया',
+    active_approval_pin_updated_at: 'अपडेट: {time}',
+    btn_show_pin: 'दिखाएं',
+    btn_hide_pin: 'छुपाएं',
     toast_pin_copied: 'अप्रूवल PIN कॉपी हो गया',
   },
 };

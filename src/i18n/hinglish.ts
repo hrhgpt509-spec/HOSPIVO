@@ -1988,6 +1988,11 @@ export const hinglish: TranslationSchema = {
     generated_approval_pin_title: 'Naya Approval PIN Active Hai',
     generated_approval_pin_sub: 'Is naye Approval PIN ko save kar lein. Purana Approval PIN ab band ho gaya hai.',
     btn_copy_pin: 'PIN Copy Karein',
+    active_approval_pin_title: 'Active Approval PIN',
+    active_approval_pin_recently_changed: 'Haal hi mein Auto-Change hua',
+    active_approval_pin_updated_at: 'Updated {time}',
+    btn_show_pin: 'Dikhaayein',
+    btn_hide_pin: 'Chhupaayein',
     toast_pin_copied: 'Approval PIN copy ho gaya',
   },
 };

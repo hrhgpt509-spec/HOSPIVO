@@ -16,6 +16,7 @@ import {
   setApprovalPinAutoChangeConfig,
   shouldAutoRotateApprovalPin,
   executeAutoRotateApprovalPinIfConfigured,
+  getOwnerActiveApprovalPinInfo,
   _resetApprovalStoreForTesting,
   _seedUserForTesting,
 } from './approvals';
@@ -522,6 +523,18 @@ describe('Permission PIN security notification & rotation validation', () => {
     expect(rotated.newPin).not.toBe('1111');
     expect(rotated.newPin).not.toBe('2222');
     expect((await verifyApprovalPin(rotated.newPin!)).ok).toBe(true);
+
+    // Owner Area displays the newly auto-changed Approval PIN strictly for Owner sessions
+    const { setActiveSessionRole } = await import('./roles');
+    setActiveSessionRole('cashier');
+    expect(await getOwnerActiveApprovalPinInfo()).toBeNull();
+    setActiveSessionRole('owner');
+    const pinInfo = await getOwnerActiveApprovalPinInfo();
+    expect(pinInfo).not.toBeNull();
+    expect(pinInfo?.pin).toBe(rotated.newPin);
+    expect(pinInfo?.autoChanged).toBe(true);
+    expect(typeof pinInfo?.updatedAt).toBe('string');
+    setActiveSessionRole(null);
 
     // Timing & PIN rule checks: prompt_owner or require_owner_pin blocks background auto-rotation
     const { getAutoChangeDelayMs } = await import('./approvals');

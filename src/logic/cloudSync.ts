@@ -61,6 +61,8 @@ export interface SyncCycleResult {
   lastError: string | null;
 }
 
+let lastAutoPinNotifiedTs = '';
+
 export interface HomeSyncState {
   cloudEnabled: boolean;
   isConnected: boolean;
@@ -1149,6 +1151,7 @@ export async function applyRemoteEvent(event: any): Promise<void> {
         'approval_pin',
         'approval_pin_auto_change_config',
         'approval_pin_auto_rotated_notice',
+        'owner_active_approval_pin_info',
         'permission_pin_security_alerts',
         'owner_device_id',
         'notifications_config',
@@ -1166,16 +1169,27 @@ export async function applyRemoteEvent(event: any): Promise<void> {
               operatorName: String(latestActive.operatorName || 'Staff'),
               billNo: String(latestActive.billNo || ''),
               discountPercent: Number(latestActive.discountPercent || 0),
-            }).catch(() => {});
+            }).catch(() => { });
           }
         }
         if (key === 'approval_pin_auto_rotated_notice' && payload.value && typeof payload.value === 'object') {
-          const v = payload.value as { operatorName?: string; actionCategory?: string; billNo?: string };
+          const v = payload.value as { operatorName?: string; actionCategory?: string; billNo?: string; updatedAt?: string };
+          lastAutoPinNotifiedTs = v.updatedAt || String(Date.now());
           void notifyApprovalPinAutoChanged({
             operatorName: v.operatorName,
             actionCategory: v.actionCategory,
             billNo: v.billNo,
-          }).catch(() => {});
+          }).catch(() => { });
+        }
+        if (key === 'owner_active_approval_pin_info' && payload.value && typeof payload.value === 'object') {
+          const v = payload.value as { autoChanged?: boolean; updatedAt?: string; operatorName?: string; billNo?: string };
+          if (v.autoChanged && v.updatedAt && lastAutoPinNotifiedTs !== v.updatedAt) {
+            lastAutoPinNotifiedTs = v.updatedAt;
+            void notifyApprovalPinAutoChanged({
+              operatorName: v.operatorName,
+              billNo: v.billNo,
+            }).catch(() => {});
+          }
         }
       }
       break;
@@ -3714,11 +3728,11 @@ export async function setOwnerDeviceId(deviceId: string | null): Promise<string 
     'owner_device_updated',
     OWNER_DEVICE_SETTING_KEY,
     normalized ? `Designated Owner Phone set to ${normalized}` : 'Designated Owner Phone cleared'
-  ).catch(() => {});
+  ).catch(() => { });
   await enqueueSyncItem('settings', OWNER_DEVICE_SETTING_KEY, {
     key: OWNER_DEVICE_SETTING_KEY,
     value: normalized,
-  }).catch(() => {});
+  }).catch(() => { });
   emitSyncApplied(['settings']);
   return normalized;
 }
