@@ -1989,7 +1989,7 @@ export const en: TranslationSchema = {
     generated_approval_pin_sub: 'Save or share this new Approval PIN securely. The previous Approval PIN is now disabled.',
     btn_copy_pin: 'Copy PIN',
     active_approval_pin_title: 'Active Approval PIN',
-    active_approval_pin_recently_changed: 'Recently Auto-Changed',
+    active_approval_pin_recently_changed: 'Auto-Changed',
     active_approval_pin_updated_at: 'Updated {time}',
     btn_show_pin: 'Show',
     btn_hide_pin: 'Hide',

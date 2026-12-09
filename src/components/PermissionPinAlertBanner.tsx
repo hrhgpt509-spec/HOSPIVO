@@ -1,13 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { liveQuery } from 'dexie';
 import { Icon } from './Icon';
 import { ChangePermissionPinModal, type ApprovalPinRotationMode } from './ChangePermissionPinModal';
 import { useTranslation } from '../i18n';
 import { formatRupees } from '../logic/money';
-import type { DBUser } from '../db';
+import { db, type DBUser } from '../db';
 import {
   dismissPermissionPinSecurityAlert,
   getPermissionPinSecurityAlerts,
   getOwnerActiveApprovalPinInfo,
+  OWNER_ACTIVE_APPROVAL_PIN_KEY,
+  PERMISSION_PIN_ALERTS_KEY,
   type PermissionPinSecurityAlert,
   type OwnerActiveApprovalPinInfo,
 } from '../logic/approvals';
@@ -56,10 +59,24 @@ export const PermissionPinAlertBanner: React.FC<PermissionPinAlertBannerProps> =
   useEffect(() => {
     void loadAlerts();
     if (!ownerAllowed) return;
-    const unsub = subscribeToSyncUpdates(() => {
+    const unsubSync = subscribeToSyncUpdates(() => {
       void loadAlerts();
     }, ['settings']);
-    return () => unsub();
+    const liveSub = liveQuery(async () => {
+      const [pinRow, alertsRow] = await Promise.all([
+        db.settings.get(OWNER_ACTIVE_APPROVAL_PIN_KEY),
+        db.settings.get(PERMISSION_PIN_ALERTS_KEY),
+      ]);
+      return { pinRow, alertsRow };
+    }).subscribe({
+      next: () => {
+        void loadAlerts();
+      },
+    });
+    return () => {
+      unsubSync();
+      liveSub.unsubscribe();
+    };
   }, [loadAlerts, ownerAllowed]);
 
   useEffect(() => {
