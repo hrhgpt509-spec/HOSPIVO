@@ -3,11 +3,13 @@ import { db } from '../db';
 import { addAudit } from '../db/audit';
 import {
   verifyApprovalPin,
+  scheduleAutoRotateApprovalPinIfConfigured,
   DEFAULT_APPROVAL_RULES,
   DEFAULT_APPROVAL_RULES_LIST,
   type ApprovalActionCategory,
   type ApprovalRuleType,
 } from '../logic/approvals';
+import { isOwnerSessionActive } from '../logic/roles';
 import {
   getCloudConfig,
   createRemoteApprovalRequest,
@@ -30,6 +32,43 @@ export interface ApprovalDialogProps {
   requesterName?: string;
   onApproved: () => void;
   onClose: () => void;
+}
+
+export function getRemoteApprovalReasonKeys(actionCategory: ApprovalActionCategory): string[] {
+  switch (actionCategory) {
+    case 'delete_or_correct_bill':
+      return [
+        'remote_approval.reason_delete_bill_1',
+        'remote_approval.reason_delete_bill_2',
+        'remote_approval.reason_delete_bill_3',
+      ];
+    case 'price_change':
+      return [
+        'remote_approval.reason_price_change_1',
+        'remote_approval.reason_price_change_2',
+        'remote_approval.reason_price_change_3',
+      ];
+    case 'discount_above_limit':
+      return [
+        'remote_approval.reason_discount_1',
+        'remote_approval.reason_discount_2',
+        'remote_approval.reason_discount_3',
+      ];
+    case 'stock_correction':
+      return [
+        'remote_approval.reason_stock_1',
+        'remote_approval.reason_stock_2',
+        'remote_approval.reason_stock_3',
+      ];
+    case 'cash_mismatch':
+      return [
+        'remote_approval.reason_cash_1',
+        'remote_approval.reason_cash_2',
+        'remote_approval.reason_cash_3',
+      ];
+    default:
+      return ['remote_approval.reason_discount_1'];
+  }
 }
 
 export const ApprovalDialog: React.FC<ApprovalDialogProps> = ({
@@ -55,7 +94,8 @@ export const ApprovalDialog: React.FC<ApprovalDialogProps> = ({
   const [lockMinutes, setLockMinutes] = useState<number>(0);
 
   // Remote approval state
-  const [reason, setReason] = useState<string>('Grahak ne mana kiya');
+  const reasonOptionKeys = getRemoteApprovalReasonKeys(actionCategory);
+  const [reason, setReason] = useState<string>(() => t(reasonOptionKeys[0]));
   const [remoteRequestId, setRemoteRequestId] = useState<number | null>(null);
   const [remoteStatus, setRemoteStatus] = useState<'draft' | 'sent' | 'rejected'>('draft');
   const [isSending, setIsSending] = useState<boolean>(false);
@@ -112,8 +152,9 @@ export const ApprovalDialog: React.FC<ApprovalDialogProps> = ({
       return;
     }
 
+    setReason(t(getRemoteApprovalReasonKeys(actionCategory)[0]));
     initDialog();
-  }, [isOpen, initDialog]);
+  }, [isOpen, actionCategory, t, initDialog]);
 
   // Realtime + polling remote approval status
   useEffect(() => {
@@ -179,6 +220,13 @@ export const ApprovalDialog: React.FC<ApprovalDialogProps> = ({
         }
 
         triggerFeedback('success', t('dialogs.ijazat_pin_success'), 'Approved');
+        if (actionCategory !== 'discount_above_limit') {
+          scheduleAutoRotateApprovalPinIfConfigured({
+            isStaff: !isOwnerSessionActive(),
+            actionCategory,
+            operatorName: requesterName,
+          }).catch(() => {});
+        }
         setPin('');
         setHasError(false);
         setErrorMessage('');
@@ -405,11 +453,33 @@ export const ApprovalDialog: React.FC<ApprovalDialogProps> = ({
             </div>
           </div>
 
-          {/* Reason Input Field */}
+          {/* Situation-Specific Quick Reasons + Input Field */}
           <div className="flex flex-col gap-2">
             <label className="text-sm font-bold text-on-surface">
               {t('remote_approval.label_reason')}
             </label>
+            {remoteStatus !== 'sent' && (
+              <div className="flex flex-wrap gap-1.5">
+                {reasonOptionKeys.map((key) => {
+                  const text = t(key);
+                  const active = reason.trim() === text;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setReason(text)}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border text-left ${
+                        active
+                          ? 'bg-primary text-on-primary border-primary shadow-xs'
+                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:bg-surface-container'
+                      }`}
+                    >
+                      {text}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <textarea
               rows={2}
               value={reason}

@@ -486,3 +486,8 @@ Cloud Sync & Outbox Reliability Hardening (Idempotent Event IDs, 50-item Chunkin
 - Removed the hardcoded grey `Owner PIN (Local)` badge from the Special Permissions row in `OwnerSettings.tsx`, passed `onReturnHome` to `OwnerCloudSync`, and replaced the upper green Back button in Settings sub-views (`approval_rules`, `auto_backup`, `notifications`) with a direct Home button while keeping each sub-view's lower Back button.
 - Removed `lg:h-[calc(100vh-4rem)] lg:overflow-hidden` in `OwnerMenu.tsx` and enabled vertical scrolling with safe-area bottom padding so the Multi-Shop tile and bottom sections are never clipped.
 - Verified `SuppliersList.tsx` desktop Home button icon/label and ran `npm test -- --run`, `npm run build`, and `npx cap sync android`.
+
+## 2026-12-09: Approval PIN Auto-Change Policy, Situation Reasons & CloudSync Header Fix
+- Added configurable Approval PIN Auto-Change settings (`enabled`, `scope`, `timing`, `pinRule`) in `approvals.ts` and `OwnerSettings.tsx` with Android phone notification (`notifyApprovalPinAutoChanged`) when rotated.
+- Replaced hardcoded `'Grahak ne mana kiya'` in `ApprovalDialog.tsx` with situation-specific default reasons and quick-pick chips across all 5 approval categories in `en.ts`, `hi.ts`, and `hinglish.ts`.
+- Removed the duplicate Back button from `OwnerCloudSync.tsx` desktop header and added unit tests in `foundation.test.ts` and `ApprovalDialog.test.tsx`; verified with `npm test -- --run` and `npm run build`.

@@ -317,3 +317,43 @@ export async function notifyPermissionPinUsed(params: {
     // Non-fatal
   }
 }
+
+/**
+ * Dispatches an Android local notification to the Owner's phone whenever
+ * the Approval PIN is automatically rotated according to Store Security policy.
+ */
+export async function notifyApprovalPinAutoChanged(params: {
+  operatorName?: string;
+  actionCategory?: string;
+  billNo?: string;
+}): Promise<boolean> {
+  if (!isOwnerSessionActive()) return false;
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    const config = await getNotificationsConfig();
+    if (!config.masterEnabled || isQuietHoursActive(config)) return false;
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted') return false;
+
+    const contextPart = params.billNo
+      ? ` after ${params.operatorName || 'Staff'} used it on ${params.billNo}`
+      : params.operatorName
+        ? ` after ${params.operatorName} used it`
+        : '';
+
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: Math.floor(Date.now() % 100000) + 9600,
+          title: 'Approval PIN Auto-Updated',
+          body: `Your Approval PIN was automatically changed${contextPart}. Tap to view the new PIN in Owner Area.`,
+          schedule: { at: new Date(Date.now() + 250) },
+          extra: { targetScreen: 'owner' },
+        },
+      ],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

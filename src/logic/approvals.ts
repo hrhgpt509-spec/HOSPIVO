@@ -468,6 +468,17 @@ export async function recordPermissionPinDiscountAlert(params: {
     // Non-fatal
   }
 
+  try {
+    await scheduleAutoRotateApprovalPinIfConfigured({
+      isStaff: true,
+      actionCategory: 'discount_above_limit',
+      operatorName: alert.operatorName,
+      billNo: alert.billNo,
+    });
+  } catch {
+    // Non-fatal
+  }
+
   return alert;
 }
 
@@ -656,4 +667,181 @@ export async function customRotateApprovalPinWithOwnerPin(
     return { ok: false, error: res.error };
   }
   return { ok: true, newPin: customNewPin };
+}
+
+// ============================================================================
+// CONFIGURABLE APPROVAL PIN AUTO-CHANGE POLICY
+// ============================================================================
+
+export type ApprovalPinAutoChangeScope =
+  | 'manual_only'
+  | 'after_every_use'
+  | 'after_staff_discount'
+  | 'after_any_staff_action';
+
+export type ApprovalPinAutoChangeTiming =
+  | 'immediate'
+  | 'delay_5s'
+  | 'delay_30s'
+  | 'delay_1m'
+  | 'prompt_owner';
+
+export type ApprovalPinAutoChangePinRule =
+  | 'auto_generate_unique'
+  | 'require_owner_pin';
+
+export interface ApprovalPinAutoChangeConfig {
+  enabled: boolean;
+  scope: ApprovalPinAutoChangeScope;
+  timing: ApprovalPinAutoChangeTiming;
+  pinRule: ApprovalPinAutoChangePinRule;
+}
+
+export const APPROVAL_PIN_AUTO_CHANGE_KEY = 'approval_pin_auto_change_config';
+
+export const DEFAULT_APPROVAL_PIN_AUTO_CHANGE_CONFIG: ApprovalPinAutoChangeConfig = {
+  enabled: false,
+  scope: 'after_staff_discount',
+  timing: 'immediate',
+  pinRule: 'auto_generate_unique',
+};
+
+let pendingAutoRotateTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function cancelPendingAutoRotateApprovalPin(): void {
+  if (pendingAutoRotateTimer !== null) {
+    clearTimeout(pendingAutoRotateTimer);
+    pendingAutoRotateTimer = null;
+  }
+}
+
+export async function getApprovalPinAutoChangeConfig(): Promise<ApprovalPinAutoChangeConfig> {
+  const saved = await getSetting<Partial<ApprovalPinAutoChangeConfig>>(APPROVAL_PIN_AUTO_CHANGE_KEY);
+  return {
+    ...DEFAULT_APPROVAL_PIN_AUTO_CHANGE_CONFIG,
+    ...(saved || {}),
+  };
+}
+
+export async function setApprovalPinAutoChangeConfig(
+  config: ApprovalPinAutoChangeConfig
+): Promise<void> {
+  await setSetting(APPROVAL_PIN_AUTO_CHANGE_KEY, config);
+  if (!config.enabled || config.scope === 'manual_only') {
+    cancelPendingAutoRotateApprovalPin();
+  }
+  await recordAudit(
+    'owner',
+    'approval_pin_auto_change_updated',
+    APPROVAL_PIN_AUTO_CHANGE_KEY,
+    `Auto-change Approval PIN ${config.enabled ? 'ON' : 'OFF'} (scope: ${config.scope}, timing: ${config.timing}, rule: ${config.pinRule})`
+  );
+  try {
+    const { enqueueSyncItem, emitSyncApplied } = await import('./cloudSync');
+    await enqueueSyncItem('settings', APPROVAL_PIN_AUTO_CHANGE_KEY, {
+      key: APPROVAL_PIN_AUTO_CHANGE_KEY,
+      value: config,
+    });
+    emitSyncApplied(['settings']);
+  } catch {
+    // Non-fatal in isolated tests
+  }
+}
+
+export function getAutoChangeDelayMs(timing: ApprovalPinAutoChangeTiming): number {
+  switch (timing) {
+    case 'delay_5s':
+      return 5000;
+    case 'delay_30s':
+      return 30000;
+    case 'delay_1m':
+      return 60000;
+    case 'immediate':
+    default:
+      return 0;
+  }
+}
+
+export function shouldAutoRotateApprovalPin(
+  config: ApprovalPinAutoChangeConfig,
+  context: { isStaff: boolean; actionCategory: ApprovalActionCategory }
+): boolean {
+  if (!config.enabled) return false;
+  if (config.scope === 'manual_only') return false;
+  if (config.timing === 'prompt_owner') return false;
+  if (config.pinRule === 'require_owner_pin') return false;
+
+  if (config.scope === 'after_every_use') return true;
+  if (config.scope === 'after_staff_discount') {
+    return context.isStaff && context.actionCategory === 'discount_above_limit';
+  }
+  if (config.scope === 'after_any_staff_action') {
+    return context.isStaff;
+  }
+  return false;
+}
+
+export async function executeAutoRotateApprovalPinIfConfigured(context: {
+  isStaff: boolean;
+  actionCategory: ApprovalActionCategory;
+  operatorName?: string;
+  billNo?: string;
+}): Promise<{ rotated: boolean; newPin?: string; notifiedPhone?: boolean }> {
+  const config = await getApprovalPinAutoChangeConfig();
+  if (!shouldAutoRotateApprovalPin(config, context)) {
+    return { rotated: false };
+  }
+
+  const newPin = await generateUniqueRandomApprovalPin();
+  const res = await rotateApprovalPinWithValidation(newPin);
+  if (!res.ok) {
+    return { rotated: false };
+  }
+
+  await recordAudit(
+    context.operatorName || 'system',
+    'approval_pin_auto_rotated',
+    context.billNo || context.actionCategory,
+    `Approval PIN automatically rotated (${config.scope}, ${config.timing})`
+  );
+
+  let notifiedPhone = false;
+  try {
+    const { notifyApprovalPinAutoChanged } = await import('./notifications');
+    notifiedPhone = await notifyApprovalPinAutoChanged({
+      operatorName: context.operatorName,
+      actionCategory: context.actionCategory,
+      billNo: context.billNo,
+    });
+  } catch {
+    // Non-fatal
+  }
+
+  return { rotated: true, newPin, notifiedPhone };
+}
+
+export async function scheduleAutoRotateApprovalPinIfConfigured(context: {
+  isStaff: boolean;
+  actionCategory: ApprovalActionCategory;
+  operatorName?: string;
+  billNo?: string;
+}): Promise<{ scheduled: boolean; rotatedImmediately?: boolean }> {
+  const config = await getApprovalPinAutoChangeConfig();
+  if (!shouldAutoRotateApprovalPin(config, context)) {
+    return { scheduled: false };
+  }
+
+  const delayMs = getAutoChangeDelayMs(config.timing);
+  if (delayMs <= 0) {
+    const res = await executeAutoRotateApprovalPinIfConfigured(context);
+    return { scheduled: true, rotatedImmediately: res.rotated };
+  }
+
+  cancelPendingAutoRotateApprovalPin();
+  pendingAutoRotateTimer = setTimeout(() => {
+    pendingAutoRotateTimer = null;
+    executeAutoRotateApprovalPinIfConfigured(context).catch(() => {});
+  }, delayMs);
+
+  return { scheduled: true, rotatedImmediately: false };
 }

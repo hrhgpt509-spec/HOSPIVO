@@ -507,15 +507,7 @@ export const OwnerCloudSync: React.FC<OwnerCloudSyncProps> = ({
 
           <FullscreenButton className="w-10 h-10 rounded-xl bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors cursor-pointer border border-outline-variant" />
 
-          {/* Back & Home buttons */}
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-surface-container-high rounded-xl border border-outline-variant hover:bg-surface-container-highest transition-colors cursor-pointer"
-          >
-            <Icon name="arrow_back" className="text-on-surface text-[20px]" />
-            <span className="font-bold text-sm text-on-surface leading-none">{t('common.btn_back.main')}</span>
-          </button>
+          {/* Home button (footer already provides the single Back button) */}
           {onReturnHome && (
             <button
               type="button"

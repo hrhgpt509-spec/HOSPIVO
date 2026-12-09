@@ -11,8 +11,15 @@ import { NumericLimitWarning } from '../components/NumericLimitWarning';
 import { getPinLengthSetting, hashPin, verifyPin } from '../logic/pin';
 import {
   DEFAULT_APPROVAL_RULES,
+  DEFAULT_APPROVAL_PIN_AUTO_CHANGE_CONFIG,
+  getApprovalPinAutoChangeConfig,
+  setApprovalPinAutoChangeConfig,
   type ApprovalActionCategory,
   type ApprovalRuleType,
+  type ApprovalPinAutoChangeConfig,
+  type ApprovalPinAutoChangeScope,
+  type ApprovalPinAutoChangeTiming,
+  type ApprovalPinAutoChangePinRule,
   setApprovalPin,
   verifyApprovalPin,
 } from '../logic/approvals';
@@ -34,7 +41,13 @@ interface OwnerSettingsProps {
   onToggleTheme?: () => void;
 }
 
-type SettingsView = 'main' | 'approval_rules' | 'cloud_sync' | 'auto_backup' | 'notifications';
+type SettingsView =
+  | 'main'
+  | 'approval_rules'
+  | 'approval_pin_policy'
+  | 'cloud_sync'
+  | 'auto_backup'
+  | 'notifications';
 
 export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   currentUser,
@@ -57,6 +70,9 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
   const [pinLength, setPinLength] = useState<number>(4);
   const [approvalRules, setApprovalRules] = useState<Record<ApprovalActionCategory, ApprovalRuleType>>(
     DEFAULT_APPROVAL_RULES
+  );
+  const [autoChangeConfig, setAutoChangeConfig] = useState<ApprovalPinAutoChangeConfig>(
+    DEFAULT_APPROVAL_PIN_AUTO_CHANGE_CONFIG
   );
   const [cloudConfig, setCloudConfig] = useState<CloudConfig | null>(null);
   const [cloudSyncState, setCloudSyncState] = useState<HomeSyncState | null>(null);
@@ -139,9 +155,14 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
         });
       }
 
-      const [cfg, homeSync] = await Promise.all([getCloudConfig(), getHomeSyncState()]);
+      const [cfg, homeSync, autoChange] = await Promise.all([
+        getCloudConfig(),
+        getHomeSyncState(),
+        getApprovalPinAutoChangeConfig(),
+      ]);
       setCloudConfig(cfg);
       setCloudSyncState(homeSync);
+      setAutoChangeConfig(autoChange);
     } catch (err) {
       console.error('Failed to load settings:', err);
     }
@@ -827,6 +848,39 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
               </div>
               <div className="h-[1px] w-full bg-surface-container-high" />
 
+              {/* Row 9b: Auto-Change Approval PIN Policy */}
+              <div
+                onClick={() => setCurrentView('approval_pin_policy')}
+                className="min-h-[68px] sm:min-h-[72px] px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2.5 sm:gap-4 cursor-pointer hover:bg-surface-container-low transition-colors min-w-0"
+              >
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+                    <Icon name="autorenew" className="text-[24px] sm:text-[28px]" />
+                  </div>
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className="font-title-hinglish text-sm sm:text-base font-bold text-on-surface leading-snug break-words">
+                      {t('owner_settings.row_auto_change_pin')}
+                    </span>
+                    <span className="font-label-sub-english text-xs text-outline leading-snug break-words">
+                      {t('owner_settings.row_auto_change_pin_sub')}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                  <span
+                    className={`text-xs sm:text-sm font-bold px-2.5 sm:px-3 py-1 rounded-lg whitespace-nowrap ${
+                      autoChangeConfig.enabled
+                        ? 'bg-primary-fixed text-on-primary-fixed'
+                        : 'bg-surface-container text-on-surface-variant'
+                    }`}
+                  >
+                    {autoChangeConfig.enabled ? 'ON' : 'OFF'}
+                  </span>
+                  <Icon name="chevron_right" className="text-outline text-[20px] sm:text-[24px] shrink-0" />
+                </div>
+              </div>
+              <div className="h-[1px] w-full bg-surface-container-high" />
+
               {/* Row 10: Special kaam ki ijazat (Approval Rules Matrix) */}
               <div
                 onClick={() => setCurrentView('approval_rules')}
@@ -934,6 +988,166 @@ export const OwnerSettings: React.FC<OwnerSettingsProps> = ({
           <OwnerAutoBackupPanel onBack={() => setCurrentView('main')} />
         ) : currentView === 'notifications' ? (
           <OwnerNotificationsPanel onBack={() => setCurrentView('main')} />
+        ) : currentView === 'approval_pin_policy' ? (
+          <div className="flex flex-col gap-4 w-full">
+            <div className="flex flex-col">
+              <h1 className="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
+                {t('owner_settings.auto_change_title')}
+              </h1>
+              <span className="font-label-sub-english text-label-sub-english text-on-surface-variant font-medium">
+                {t('owner_settings.auto_change_sub')}
+              </span>
+            </div>
+
+            <div className="w-full bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4 sm:p-6 flex flex-col gap-5">
+              {/* Master Toggle */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title-hinglish text-base font-bold text-on-surface">
+                    {t('owner_settings.auto_change_toggle')}
+                  </span>
+                  <span className="text-xs text-on-surface-variant">
+                    {t('owner_settings.auto_change_toggle_sub')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAutoChangeConfig((prev) => ({ ...prev, enabled: !prev.enabled }))
+                  }
+                  className={`min-h-[44px] px-4 rounded-xl font-bold text-sm transition-all cursor-pointer shrink-0 ${
+                    autoChangeConfig.enabled
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'bg-surface-container text-on-surface-variant'
+                  }`}
+                >
+                  {autoChangeConfig.enabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className="h-[1px] w-full bg-surface-container-high" />
+
+              {/* Trigger Scope */}
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-bold text-on-surface">
+                  {t('owner_settings.auto_change_scope_label')}
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['manual_only', t('owner_settings.scope_manual')],
+                      ['after_every_use', t('owner_settings.scope_every_use')],
+                      ['after_staff_discount', t('owner_settings.scope_staff_discount')],
+                      ['after_any_staff_action', t('owner_settings.scope_any_staff')],
+                    ] as [ApprovalPinAutoChangeScope, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        setAutoChangeConfig((prev) => ({
+                          ...prev,
+                          scope: val,
+                          enabled: val === 'manual_only' ? false : prev.enabled,
+                        }))
+                      }
+                      className={`min-h-[48px] px-3.5 py-2 rounded-xl text-left text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                        autoChangeConfig.scope === val
+                          ? 'bg-primary text-on-primary border-primary shadow-sm'
+                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:bg-surface-container'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Timing / Delay */}
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-bold text-on-surface">
+                  {t('owner_settings.auto_change_timing_label')}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ['immediate', t('owner_settings.timing_immediate')],
+                      ['delay_5s', t('owner_settings.timing_5s')],
+                      ['delay_30s', t('owner_settings.timing_30s')],
+                      ['delay_1m', t('owner_settings.timing_1m')],
+                      ['prompt_owner', t('owner_settings.timing_prompt_owner')],
+                    ] as [ApprovalPinAutoChangeTiming, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setAutoChangeConfig((prev) => ({ ...prev, timing: val }))}
+                      className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                        autoChangeConfig.timing === val
+                          ? 'bg-primary text-on-primary border-primary shadow-sm'
+                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:bg-surface-container'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* New PIN Rule */}
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-bold text-on-surface">
+                  {t('owner_settings.auto_change_rule_label')}
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['auto_generate_unique', t('owner_settings.rule_auto_generate')],
+                      ['require_owner_pin', t('owner_settings.rule_require_owner_pin')],
+                    ] as [ApprovalPinAutoChangePinRule, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setAutoChangeConfig((prev) => ({ ...prev, pinRule: val }))}
+                      className={`min-h-[48px] px-3.5 py-2 rounded-xl text-left text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                        autoChangeConfig.pinRule === val
+                          ? 'bg-primary text-on-primary border-primary shadow-sm'
+                          : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:bg-surface-container'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Buttons */}
+            <div className="w-full flex items-stretch justify-between gap-2.5 sm:gap-4 py-2">
+              <button
+                type="button"
+                onClick={() => setCurrentView('main')}
+                className="min-h-[56px] py-2 sm:min-w-[160px] max-sm:min-w-0 max-sm:flex-1 px-4 sm:px-6 rounded-2xl bg-surface-container-lowest hover:bg-surface-container transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer font-bold border border-outline-variant/30"
+              >
+                <Icon name="arrow_back" className="text-[22px] sm:text-[24px] text-outline shrink-0" />
+                <span className="truncate">{btnBack.main}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  await setApprovalPinAutoChangeConfig(autoChangeConfig);
+                  triggerFeedback('success', t('owner_settings.auto_change_saved'));
+                  setCurrentView('main');
+                }}
+                className="min-h-[56px] py-2 sm:min-w-[200px] max-sm:min-w-0 max-sm:flex-1 px-5 sm:px-8 rounded-2xl bg-primary hover:bg-primary-container text-on-primary transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer font-bold"
+              >
+                <Icon name="check" className="text-[24px] sm:text-[26px] shrink-0" />
+                <span className="truncate">{btnSaveRules.main}</span>
+              </button>
+            </div>
+          </div>
         ) : (
           /* ============================================================ */
           /* 40b: APPROVAL RULES MATRIX (5 PROTECTED ACTIONS)              */

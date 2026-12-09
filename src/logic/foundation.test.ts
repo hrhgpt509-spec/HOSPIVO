@@ -12,6 +12,10 @@ import {
   autoRotateApprovalPinWithOwnerPin,
   customRotateApprovalPinWithOwnerPin,
   resolveExcessDiscountGate,
+  getApprovalPinAutoChangeConfig,
+  setApprovalPinAutoChangeConfig,
+  shouldAutoRotateApprovalPin,
+  executeAutoRotateApprovalPinIfConfigured,
   _resetApprovalStoreForTesting,
   _seedUserForTesting,
 } from './approvals';
@@ -459,6 +463,65 @@ describe('Permission PIN security notification & rotation validation', () => {
     expect(resolveExcessDiscountGate(cashier, 'local_pin', true)).toBe('approval_required');
     expect(resolveExcessDiscountGate(cashier, 'remote_approval', false)).toBe('approval_required');
     expect(resolveExcessDiscountGate(cashier, 'blocked_offline', false)).toBe('blocked_offline');
+  });
+
+  it('respects configurable Approval PIN auto-change policy (never rotates when OFF/manual, rotates uniquely when ON)', async () => {
+    await _seedUserForTesting({ id: 'owner-1', name: 'Owner', role: 'owner', pin: '1111' });
+    await _seedUserForTesting({ id: 'staff-1', name: 'Raju', role: 'cashier', pin: '2222' });
+    await setApprovalPin('9999');
+
+    // Default policy is disabled (manual only)
+    const defCfg = await getApprovalPinAutoChangeConfig();
+    expect(defCfg.enabled).toBe(false);
+    const noRotate = await executeAutoRotateApprovalPinIfConfigured({
+      isStaff: true,
+      actionCategory: 'discount_above_limit',
+      operatorName: 'Raju',
+      billNo: 'B-100',
+    });
+    expect(noRotate.rotated).toBe(false);
+    expect((await verifyApprovalPin('9999')).ok).toBe(true);
+
+    // Scope checks
+    expect(
+      shouldAutoRotateApprovalPin(
+        { enabled: true, scope: 'manual_only', timing: 'immediate', pinRule: 'auto_generate_unique' },
+        { isStaff: true, actionCategory: 'discount_above_limit' }
+      )
+    ).toBe(false);
+    expect(
+      shouldAutoRotateApprovalPin(
+        { enabled: true, scope: 'after_staff_discount', timing: 'immediate', pinRule: 'auto_generate_unique' },
+        { isStaff: true, actionCategory: 'price_change' }
+      )
+    ).toBe(false);
+    expect(
+      shouldAutoRotateApprovalPin(
+        { enabled: true, scope: 'after_any_staff_action', timing: 'immediate', pinRule: 'auto_generate_unique' },
+        { isStaff: true, actionCategory: 'price_change' }
+      )
+    ).toBe(true);
+
+    // Enable auto-change for staff discount override
+    await setApprovalPinAutoChangeConfig({
+      enabled: true,
+      scope: 'after_staff_discount',
+      timing: 'immediate',
+      pinRule: 'auto_generate_unique',
+    });
+
+    const rotated = await executeAutoRotateApprovalPinIfConfigured({
+      isStaff: true,
+      actionCategory: 'discount_above_limit',
+      operatorName: 'Raju',
+      billNo: 'B-101',
+    });
+    expect(rotated.rotated).toBe(true);
+    expect(rotated.newPin).toMatch(/^\d{4}$/);
+    expect(rotated.newPin).not.toBe('9999');
+    expect(rotated.newPin).not.toBe('1111');
+    expect(rotated.newPin).not.toBe('2222');
+    expect((await verifyApprovalPin(rotated.newPin!)).ok).toBe(true);
   });
 });
 
